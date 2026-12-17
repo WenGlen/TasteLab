@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>比較</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #2a2c30; font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; }
+  .stage { position: fixed; inset: 0; }
+  iframe { position: absolute; top: 0; left: 50%; transform: translateX(-50%); border: 0; height: 100%; width: 100%; background: #fff; visibility: hidden; }
+  iframe.on { visibility: visible; }
+  body.mobile iframe { width: 390px; box-shadow: 0 0 0 1px #000, 0 12px 40px rgba(0,0,0,.5); }
+  .secs { padding: 0 12px 10px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .secs button { padding: 2px 8px; font-size: 12px; border-radius: 999px; }
+  .secs button[aria-current="true"] { background: #2f6fed; border-color: #2f6fed; color: #fff; }
+  .secs:empty { display: none; }
+
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; z-index: 10; width: 340px; max-height: calc(100vh - 32px);
+    display: flex; flex-direction: column;
+    background: #16181c; color: #e8eaed; border: 1px solid #3a3d44; border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.45); font-size: 13px; line-height: 1.55;
+  }
+  .panel.min .body { display: none; }
+  .head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+  .title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title small { display: block; font-weight: 400; color: #9aa0a8; font-size: 11px; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 1px solid #3a3d44; background: #22252b; border-radius: 7px; padding: 5px 10px; }
+  button:hover { background: #2c3038; }
+  button:focus-visible { outline: 2px solid #7fb0ff; outline-offset: 1px; }
+  .seg { display: flex; }
+  .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 7px 0 0 7px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 7px 7px 0; }
+  .seg button[aria-pressed="true"] { background: #e8eaed; color: #16181c; border-color: #e8eaed; font-weight: 600; }
+  .switch { padding: 0 12px 10px; display: flex; gap: 8px; align-items: center; }
+  .switch .seg.main { flex: 1; }
+  .switch .seg.main button { flex: 1; padding: 8px 10px; font-size: 14px; }
+  .body { overflow: auto; padding: 0 12px 12px; border-top: 1px solid #2a2d33; }
+  h3 { margin: 12px 0 6px; font-size: 11px; font-weight: 600; color: #9aa0a8; letter-spacing: .04em; }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin: 3px 0; }
+  .verdict { margin-top: 12px; padding: 8px 10px; background: #22252b; border-radius: 8px; }
+  .verdict b { color: #ffd66b; }
+  .rate { display: grid; grid-template-columns: 44px 1fr; gap: 6px 8px; align-items: center; }
+  .stars { display: flex; gap: 4px; }
+  .stars button { width: 34px; padding: 4px 0; text-align: center; font-variant-numeric: tabular-nums; }
+  .stars button[aria-pressed="true"] { background: #ffd66b; color: #16181c; border-color: #ffd66b; font-weight: 700; }
+  textarea { width: 100%; margin-top: 8px; min-height: 52px; resize: vertical; font: inherit; color: inherit; background: #0f1114; border: 1px solid #3a3d44; border-radius: 7px; padding: 6px 8px; }
+  .copyrow { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .copyrow button { background: #2f6fed; border-color: #2f6fed; color: #fff; font-weight: 600; }
+  .copyrow span { color: #9aa0a8; font-size: 11px; }
+  kbd { font: inherit; font-size: 11px; border: 1px solid #3a3d44; border-radius: 4px; padding: 0 4px; color: #9aa0a8; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <iframe id="f-a" title="原本"></iframe>
+  <iframe id="f-b" title="新版"></iframe>
+</div>
+
+<aside class="panel min" id="panel" aria-label="開發者面板">
+  <div class="head">
+    <div class="title"><span id="t-tool"></span><small id="t-sub"></small></div>
+    <button id="btn-min" title="收合／展開">重點與評分</button>
+  </div>
+  <div class="switch">
+    <div class="seg main" role="group" aria-label="版本">
+      <button id="btn-a" aria-pressed="true">原本 <kbd>1</kbd></button>
+      <button id="btn-b" aria-pressed="false">新版 <kbd>2</kbd></button>
+    </div>
+    <div class="seg" role="group" aria-label="寬度">
+      <button id="btn-desk" aria-pressed="true">桌機</button>
+      <button id="btn-mob" aria-pressed="false">手機</button>
+    </div>
+  </div>
+  <div class="secs" id="secs" aria-label="跳到區塊"></div>
+  <div class="body">
+    <h3>這個工具主張的優化重點</h3>
+    <ul id="l-points"></ul>
+    <h3>新版實際改了什麼</h3>
+    <ul id="l-changes"></ul>
+    <div class="verdict" id="verdict"></div>
+    <h3>你的評分（1～5）</h3>
+    <div class="rate">
+      <span>原本</span><div class="stars" data-k="a"></div>
+      <span>新版</span><div class="stars" data-k="b"></div>
+    </div>
+    <textarea id="note" placeholder="想補充的（可不填）"></textarea>
+    <div class="copyrow">
+      <button id="btn-copy">複製評分</button>
+      <span id="copy-hint">貼到回報的「主人補充」</span>
+    </div>
+    <textarea id="out" readonly hidden></textarea>
+  </div>
+</aside>
+
+<script>
+/** @typedef {{date:string, tool:string, topic:string, verdict:string, scoreA:number, scoreB:number, noise:number, htmlA:string, htmlB:string, anchors:{id:string, name:string, text:string}[], points:string[], changes:string[]}} CompareData */
+/** @type {CompareData} */
+const DATA = {"a":"對照/index.html","b":"實驗/index.html","anchors":[{"id":"hero","name":"首屏"},{"id":"features","name":"特色"},{"id":"stats","name":"數字"},{"id":"quote","name":"見證"},{"id":"pricing","name":"價格"},{"id":"cta","name":"結尾"}],"date":"2026-12-17","tool":"UI/UX Pro Max","topic":"B","verdict":"只是換風格","scoreA":24,"scoreB":24,"noise":3,"points":["先查資料表，依行業決定版型、風格、配色和字型（共 194 種產品）","咖啡店的建議是棕色加奶油色、大色塊、主視覺優先","無障礙：文字對比 4.5:1、看得見的焦點框、可用鍵盤跳到主要內容","觸控：按鈕至少 44px 高，按下去要有反應","版面：手機字級至少 16px，不能左右捲動，間距用 4／8 的倍數","動畫：一個畫面最多一兩個，系統設定減少動態時要停掉"],"changes":["薄荷綠和深綠換成棕、橘、奶油色，棕和奶油色的色碼直接取自資料表","直排圓體大標換成橫排粗襯線大標","首屏的鐵窗花換成幾何磁磚，台南巷子的感覺變淡","豆單從吊掛價目牌換成三包豆袋，手機版改成左圖右字","小螢幕比較穩：320px 寬不會左右捲動，手機最小字從 14px 變 16px","新問題：桌機見證區右半邊空著，手機版第三排咖啡豆像被誤切"],"htmlA":"\u003c!DOCTYPE html>\n\u003chtml lang=\"zh-Hant-TW\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\u003ctitle>巷口手沖｜台南巷子裡的自家烘焙咖啡店\u003c/title>\n\u003cmeta name=\"description\" content=\"台南巷子裡的自家烘焙咖啡店。每週三烘豆，豆子只賣兩週。\">\n\u003cmeta name=\"theme-color\" content=\"#cfe3d6\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n\u003clink href=\"https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;500;700;900&display=swap\" rel=\"stylesheet\">\n\u003cstyle>\n:root{\n  --wall:#cfe3d6; --tile:#f6faf5; --paint:#2c6a56; --ink:#14332a; --night:#0f2921;\n  --lemon:#f3bd4c; --amber:#e8954a; --cherry:#e57d60; --stool:#c93f2e; --glow:#ffe2a3;\n  --pad:clamp(20px,5vw,80px);\n}\n*{box-sizing:border-box;margin:0}\nhtml{scroll-behavior:smooth;-webkit-text-size-adjust:100%}\nbody{font-family:\"Chiron GoRound TC\",\"Yuanti TC\",\"PingFang TC\",\"Microsoft JhengHei\",sans-serif;color:var(--ink);background:var(--tile);line-height:1.6;font-size:18px;overflow-x:hidden}\nsvg{display:block}\nh1,h2,h3{font-weight:900;line-height:1.15}\na{color:inherit}\n:focus-visible{outline:3px solid var(--stool);outline-offset:4px}\n.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;border-radius:27px;font-weight:700;text-decoration:none;white-space:nowrap;border:2px solid var(--ink);transition:background-color .2s,color .2s}\n.btn.main{background:var(--ink);color:var(--tile)}\n.btn.main:hover{background:var(--stool);border-color:var(--stool)}\n.btn.sub:hover{background:var(--ink);color:var(--tile)}\n\n/* 主視覺：窗台上的手沖 */\n.hero{background:var(--wall);min-height:100svh;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:auto 1fr;padding:0 var(--pad);column-gap:clamp(24px,5vw,90px);border-bottom:18px solid var(--paint);overflow:hidden}\n.brand{grid-column:1/-1;display:flex;align-items:baseline;gap:18px;padding:26px 0 18px}\n.brand b{font-size:24px;font-weight:900;white-space:nowrap}\n.brand span{font-size:16px}\n.window{align-self:end;justify-self:start;width:100%;max-width:calc((100svh - 100px)*.94)}\n.window svg{width:100%;height:auto}\n.say{align-self:center;padding-bottom:40px}\nh1{--s:min(10.4vw,14.6svh);font-size:clamp(64px,var(--s),176px);writing-mode:vertical-rl;line-height:1.14;margin:0 0 0 auto;height:4em;width:max-content}\nh1 span{display:block}\nh1 span:last-child{padding-top:2em}\n.lead{font-size:clamp(20px,1.8vw,27px);font-weight:500;margin:30px 0 22px;text-align:right}\n.acts{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}\n\n.brew{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(.86);animation:fill 45s cubic-bezier(.3,.5,.6,1) both}\n@keyframes fill{from{transform:scaleY(.3)}}\n.drop{animation:drop 1.5s cubic-bezier(.5,0,.9,.6) infinite}\n@keyframes drop{0%{transform:translateY(0);opacity:0}15%{opacity:1}80%{opacity:1}100%{transform:translateY(92px);opacity:0}}\n.steam path{animation:steam 6s ease-in-out infinite}\n.steam path+path{animation-delay:-3s}\n@keyframes steam{0%,100%{opacity:.15;transform:translateY(8px)}50%{opacity:.75;transform:translateY(-8px)}}\n\n/* 特色：一條吧檯貫穿三格 */\n.bar{padding:clamp(72px,9vw,130px) 0 clamp(72px,8vw,120px);display:grid;grid-template-columns:1fr 1.9fr 1fr;grid-template-rows:auto 22px auto}\n.bar article{display:grid;grid-row:span 3;grid-template-rows:subgrid;justify-items:center}\n.bar article::before{content:\"\";grid-row:2;grid-column:1;width:100%;background:var(--paint)}\n.bar .top{grid-row:1;grid-column:1;align-self:end}\n.bar .low{grid-row:3;grid-column:1}\n.bar h2{font-size:clamp(26px,2.5vw,38px);white-space:nowrap}\n.bar h2.low{padding-top:34px}\n.bar .mid h2{font-size:clamp(38px,5.2vw,80px);padding-bottom:34px}\n.bar .pic{width:min(78%,290px);height:auto}\n.bar .stools{width:94%;height:auto}\n\n/* 豆單：掛在桿子上的木牌 */\n.beans{background:var(--paint);color:var(--tile);padding:0 var(--pad) clamp(80px,9vw,130px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(40px,9vw,150px)}\n.beans h2{font-size:clamp(84px,11vw,166px);line-height:1.1;writing-mode:vertical-rl;align-self:end}\n.beans h2 br{display:none}\n.rail{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,2vw,30px);align-items:start}\n.rail li{--drop:70px;padding-top:var(--drop);position:relative;transform-origin:50% 0;transition:transform .5s cubic-bezier(.2,.8,.3,1)}\n.rail li:nth-child(2){--drop:150px}\n.rail li:nth-child(3){--drop:105px}\n.rail li::before{content:\"\";position:absolute;top:0;left:24%;right:24%;height:calc(var(--drop) + 2px);border:solid var(--wall);border-width:0 2px}\n@media(hover:hover){.rail li:hover{transform:rotate(1.6deg)}}\n.board{color:var(--ink);background:var(--c);border-radius:10px;padding:clamp(20px,2.4vw,36px) 8px clamp(18px,2vw,28px);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:26px;height:clamp(390px,40vw,580px)}\n.board h3{writing-mode:vertical-rl;text-orientation:upright;display:flex;flex-direction:column;gap:.06em;font-size:clamp(42px,5.6vw,84px);line-height:1.1}\n.board h3 small{font-size:.42em;font-weight:700}\n.board p{font-size:clamp(17px,1.9vw,28px);font-weight:700;white-space:nowrap;line-height:1.1;text-align:center}\n.board p b{font-size:1.7em;font-weight:900}\n\n/* 見證 */\n.quote{background:var(--lemon);padding:clamp(90px,12vw,180px) var(--pad)}\n.quote figure{max-width:1280px;margin:auto}\n.quote blockquote{font-size:clamp(35px,8.1vw,122px);font-weight:900;line-height:1.36;text-indent:-.5em;padding-left:.5em}\n.quote blockquote span{display:inline-block;text-indent:0}\n.quote mark{color:inherit;background:linear-gradient(var(--m),var(--m)) 0 92%/100% .2em no-repeat}\n.quote figcaption{margin-top:36px;font-weight:500;font-size:20px;padding-left:clamp(17px,4.05vw,61px)}\n\n/* 營業資訊 */\n.info{padding:clamp(80px,10vw,150px) var(--pad);display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(48px,7vw,110px);align-items:center}\n.hours{font-weight:900;line-height:1.2}\n.hours span{display:block;font-size:clamp(26px,3vw,44px)}\n.hours time{display:block;font-size:clamp(52px,6.9vw,106px);white-space:nowrap;letter-spacing:-.01em}\n.week{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(5px,.7vw,10px);margin-top:30px;max-width:620px}\n.week i{font-style:normal;font-weight:700;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:var(--paint);color:var(--tile);font-size:clamp(16px,1.6vw,22px)}\n.week i.off{background:none;color:#4c6a60;box-shadow:inset 0 0 0 2px #a9c2b5}\n.plate{font-style:normal;background:#17633f;color:#fff;border-radius:16px;padding:clamp(28px,3.4vw,48px) clamp(24px,3.4vw,52px);position:relative;box-shadow:inset 0 0 0 5px #17633f,inset 0 0 0 8px #fff;font-weight:700;display:grid;grid-template-columns:1fr auto;align-items:end;gap:6px 18px}\n.plate::before,.plate::after{content:\"\";position:absolute;width:11px;height:11px;border-radius:50%;background:#c9d6cd;top:calc(50% - 5px);left:17px}\n.plate::after{left:auto;right:17px}\n.plate .a{grid-column:1/-1;font-size:clamp(19px,1.7vw,25px)}\n.plate .b{font-size:clamp(27px,2.9vw,44px);line-height:1.25;font-weight:900}\n.plate .b span{display:block;white-space:nowrap}\n.plate .c{font-size:clamp(27px,2.9vw,44px);line-height:1;font-weight:900;white-space:nowrap}\n.plate .c b{font-size:3.5em;line-height:.8;font-weight:900;margin-right:-.04em}\n\n/* 結尾：晚一點的巷口 */\n.end{background:var(--night);color:var(--tile);display:grid;grid-template-columns:1fr minmax(0,.9fr);column-gap:var(--pad);padding:clamp(72px,8vw,120px) var(--pad) 0;overflow:hidden}\n.end .txt{align-self:center;padding-bottom:150px}\n.end h2{font-size:clamp(50px,7.6vw,118px);line-height:1.18;margin-bottom:36px}\n.end h2 span{display:block;white-space:nowrap}\n.end .btn{background:var(--lemon);border-color:var(--lemon);color:var(--ink);min-height:60px;padding:0 36px;border-radius:30px;font-size:20px}\n.end .btn:hover{background:var(--tile);border-color:var(--tile)}\n.end :focus-visible{outline-color:var(--tile)}\n.end svg{width:100%;height:auto;align-self:end;overflow:visible}\n\n@media(max-width:820px){\n  .hero{grid-template-columns:1fr;grid-template-rows:auto auto auto}\n  .brand{padding:18px 0 14px;gap:12px;flex-wrap:wrap}\n  .brand b{font-size:21px}.brand span{font-size:14px}\n  .say{padding:10px 0 34px}\n  h1{font-size:min(23vw,130px);margin:0 auto}\n  .lead{text-align:center;margin:24px 0 18px}\n  .acts{justify-content:center}\n  .acts .btn{padding:0 22px}\n  .window{max-width:520px;justify-self:center;order:2}\n  .bar{display:block;padding:64px 0}\n  .bar article{grid-template-rows:auto 16px auto}\n  .bar article+article{margin-top:68px}\n  .bar .pic{width:min(62%,250px)}\n  .bar h2,.bar .mid h2{font-size:34px}\n  .bar h2.low{padding-top:22px}.bar .mid h2{padding-bottom:22px}\n  .beans{grid-template-columns:1fr;padding-top:64px;gap:26px}\n .beans h2{writing-mode:horizontal-tb;font-size:58px}\n  .rail{border-top:5px solid var(--wall)}\n  .rail li{--drop:36px}.rail li:nth-child(2){--drop:72px}.rail li:nth-child(3){--drop:52px}\n  .rail .board{height:350px}\n  .info{grid-template-columns:1fr}\n  .plate::before,.plate::after{display:none}\n  .end{grid-template-columns:1fr}\n  .end .txt{padding-bottom:44px}\n  .end svg{max-width:480px;margin:auto}\n}\n@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}\n\u003c/style>\n\u003c/head>\n\u003cbody>\n\u003cmain>\n\n\u003csection class=\"hero\" data-sec=\"hero\">\n  \u003cheader class=\"brand\">\u003cb>巷口手沖\u003c/b>\u003cspan>台南巷子裡的自家烘焙咖啡店\u003c/span>\u003c/header>\n\n  \u003cdiv class=\"window\">\n    \u003csvg viewBox=\"0 0 700 740\" role=\"img\" aria-label=\"鐵窗花前的窗台上，手沖壺正慢慢注水\">\n      \u003cdefs>\n        \u003clinearGradient id=\"room\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\u003cstop offset=\"0\" stop-color=\"#f6c765\"/>\u003cstop offset=\"1\" stop-color=\"#ffedc4\"/>\u003c/linearGradient>\n        \u003clinearGradient id=\"brewc\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">\u003cstop offset=\"0\" stop-color=\"#a8481a\"/>\u003cstop offset=\".5\" stop-color=\"#d4702a\"/>\u003cstop offset=\"1\" stop-color=\"#9c4018\"/>\u003c/linearGradient>\n        \u003clinearGradient id=\"steel\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">\u003cstop offset=\"0\" stop-color=\"#1b4437\"/>\u003cstop offset=\".35\" stop-color=\"#3d7c68\"/>\u003cstop offset=\"1\" stop-color=\"#14332a\"/>\u003c/linearGradient>\n        \u003cpath id=\"curl\" d=\"M76 76C76 44 52 20 32 30C16 39 22 62 39 60C51 58 50 43 40 44\"/>\n        \u003cpattern id=\"iron\" width=\"152\" height=\"152\" patternUnits=\"userSpaceOnUse\" x=\"46\" y=\"39.9\" patternTransform=\"scale(1 1.0526)\">\n          \u003cg fill=\"none\" stroke=\"#2c6a56\" stroke-width=\"5\" stroke-linecap=\"round\">\n            \u003cpath d=\"M0 0H152M0 0V152M152 0V152M0 152H152\" stroke-width=\"7\"/>\n            \u003cuse href=\"#curl\"/>\u003cuse href=\"#curl\" transform=\"rotate(90 76 76)\"/>\u003cuse href=\"#curl\" transform=\"rotate(180 76 76)\"/>\u003cuse href=\"#curl\" transform=\"rotate(270 76 76)\"/>\n          \u003c/g>\n          \u003ccircle cx=\"76\" cy=\"76\" r=\"9\" fill=\"#2c6a56\"/>\n        \u003c/pattern>\n        \u003cclipPath id=\"pot\">\u003cpath d=\"M262 482H398L440 640Q444 676 410 676H250Q216 676 220 640Z\"/>\u003c/clipPath>\n      \u003c/defs>\n      \u003crect x=\"20\" y=\"16\" width=\"660\" height=\"690\" fill=\"#f6faf5\"/>\n      \u003crect x=\"46\" y=\"42\" width=\"608\" height=\"640\" fill=\"url(#room)\"/>\n      \u003crect x=\"46\" y=\"42\" width=\"608\" height=\"640\" fill=\"url(#iron)\"/>\n      \u003crect x=\"46\" y=\"42\" width=\"608\" height=\"640\" fill=\"none\" stroke=\"#2c6a56\" stroke-width=\"9\"/>\n      \u003crect x=\"0\" y=\"680\" width=\"700\" height=\"60\" fill=\"#f6faf5\"/>\n      \u003crect x=\"0\" y=\"700\" width=\"700\" height=\"40\" fill=\"#b4cfbf\"/>\n\n      \u003c!-- 壺 -->\n      \u003cg transform=\"rotate(-13 560 200)\">\n        \u003cpath d=\"M506 238C440 250 462 132 420 122Q398 118 388 134\" fill=\"none\" stroke=\"#1b4437\" stroke-width=\"17\" stroke-linecap=\"round\"/>\n        \u003cpath d=\"M636 130C706 112 716 246 640 246\" fill=\"none\" stroke=\"#14332a\" stroke-width=\"18\" stroke-linecap=\"round\"/>\n        \u003cpath d=\"M512 110H622L652 262Q654 276 640 276H494Q480 276 482 262Z\" fill=\"url(#steel)\"/>\n        \u003crect x=\"506\" y=\"94\" width=\"122\" height=\"20\" rx=\"9\" fill=\"#14332a\"/>\u003ccircle cx=\"567\" cy=\"84\" r=\"13\" fill=\"#c93f2e\"/>\n      \u003c/g>\n      \u003cpath d=\"M382 178C366 190 344 220 340 312\" fill=\"none\" stroke=\"#fff\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n\n      \u003c!-- 濾杯 -->\n      \u003cpath d=\"M202 290L216 276H444L458 290L370 420H290Z\" fill=\"#fffdf6\"/>\n      \u003cellipse cx=\"330\" cy=\"308\" rx=\"102\" ry=\"15\" fill=\"#6b3216\"/>\u003cellipse cx=\"338\" cy=\"307\" rx=\"46\" ry=\"7\" fill=\"#c98a4e\"/>\n      \u003cpath d=\"M206 316H454L372 446H288Z\" fill=\"#c93f2e\"/>\n      \u003cpath d=\"M250 330L302 436M290 330L318 436M330 330V436M370 330L342 436M410 330L358 436\" stroke=\"#a52f21\" stroke-width=\"5\" stroke-linecap=\"round\"/>\n      \u003cpath d=\"M216 330C150 322 160 406 248 392\" fill=\"none\" stroke=\"#c93f2e\" stroke-width=\"16\" stroke-linecap=\"round\"/>\n      \u003crect x=\"242\" y=\"444\" width=\"176\" height=\"16\" rx=\"8\" fill=\"#a52f21\"/>\n\n      \u003c!-- 下壺 -->\n      \u003cg clip-path=\"url(#pot)\">\n        \u003crect x=\"200\" y=\"470\" width=\"260\" height=\"210\" fill=\"#fff\" opacity=\".72\"/>\n        \u003crect class=\"brew\" x=\"200\" y=\"500\" width=\"260\" height=\"180\" fill=\"url(#brewc)\"/>\n        \u003cellipse class=\"drop\" cx=\"330\" cy=\"486\" rx=\"5\" ry=\"8\" fill=\"#b9541f\"/>\n      \u003c/g>\n      \u003cpath d=\"M262 482H398L440 640Q444 676 410 676H250Q216 676 220 640Z\" fill=\"none\" stroke=\"#14332a\" stroke-width=\"6\" stroke-linejoin=\"round\"/>\n      \u003cpath d=\"M256 468H404V484H256Z\" fill=\"#14332a\"/>\n      \u003cpath d=\"M412 520C496 506 504 640 440 630\" fill=\"none\" stroke=\"#14332a\" stroke-width=\"13\" stroke-linecap=\"round\"/>\n      \u003cpath d=\"M258 520L242 628\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\" opacity=\".65\"/>\n      \u003cg class=\"steam\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\" stroke-linecap=\"round\">\u003cpath d=\"M262 258C238 226 284 206 260 168\"/>\u003cpath d=\"M302 252C282 226 318 204 300 178\"/>\u003c/g>\n    \u003c/svg>\n  \u003c/div>\n\n  \u003cdiv class=\"say\">\n    \u003ch1 aria-label=\"一杯慢慢沖的咖啡\">\u003cspan>一杯\u003c/span>\u003cspan>慢慢沖的\u003c/span>\u003cspan>咖啡\u003c/span>\u003c/h1>\n    \u003cp class=\"lead\">每週三烘豆，豆子只賣兩週\u003c/p>\n    \u003cdiv class=\"acts\">\u003ca class=\"btn main\" href=\"#beans\">看本週豆單\u003c/a>\u003ca class=\"btn sub\" href=\"#way\">怎麼來\u003c/a>\u003c/div>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"bar\" data-sec=\"features\">\n  \u003carticle>\n    \u003csvg class=\"pic top\" viewBox=\"0 0 290 170\" aria-hidden=\"true\">\n      \u003cdefs>\u003cg id=\"bean\">\u003cellipse rx=\"19\" ry=\"13\" fill=\"#c98a4e\"/>\u003cpath d=\"M-17 2C-6 -7 6 8 17 -2\" fill=\"none\" stroke=\"#8d5426\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>\u003c/g>\u003c/defs>\n      \u003cuse href=\"#bean\" transform=\"translate(145 42) rotate(-20)\"/>\u003cuse href=\"#bean\" transform=\"translate(112 64) rotate(25)\"/>\u003cuse href=\"#bean\" transform=\"translate(150 68) rotate(8)\"/>\u003cuse href=\"#bean\" transform=\"translate(186 66) rotate(-35)\"/>\n      \u003cuse href=\"#bean\" transform=\"translate(76 90) rotate(-12)\"/>\u003cuse href=\"#bean\" transform=\"translate(116 92) rotate(-30)\"/>\u003cuse href=\"#bean\" transform=\"translate(156 94) rotate(20)\"/>\u003cuse href=\"#bean\" transform=\"translate(194 92) rotate(5)\"/>\u003cuse href=\"#bean\" transform=\"translate(224 96) rotate(30)\"/>\n      \u003cpath d=\"M22 102H268L248 158Q244 170 232 170H58Q46 170 42 158Z\" fill=\"#cfe3d6\"/>\u003crect x=\"12\" y=\"98\" width=\"266\" height=\"14\" rx=\"7\" fill=\"#14332a\"/>\n    \u003c/svg>\n    \u003ch2 class=\"low\">自家淺焙\u003c/h2>\n  \u003c/article>\n  \u003carticle class=\"mid\">\n    \u003ch2 class=\"top\">只有八個座位\u003c/h2>\n    \u003csvg class=\"stools low\" viewBox=\"0 0 800 190\" aria-hidden=\"true\">\n      \u003cdefs>\u003cg id=\"stool\">\u003cpath d=\"M28 58L16 186M72 58L84 186M22 128H78\" stroke=\"#14332a\" stroke-width=\"7\" stroke-linecap=\"round\" fill=\"none\"/>\u003crect x=\"10\" y=\"40\" width=\"80\" height=\"20\" rx=\"10\" fill=\"#c93f2e\"/>\u003c/g>\u003c/defs>\n      \u003cuse href=\"#stool\"/>\u003cuse href=\"#stool\" x=\"100\"/>\u003cuse href=\"#stool\" x=\"200\"/>\u003cuse href=\"#stool\" x=\"300\"/>\u003cuse href=\"#stool\" x=\"400\"/>\u003cuse href=\"#stool\" x=\"500\"/>\u003cuse href=\"#stool\" x=\"600\"/>\u003cuse href=\"#stool\" x=\"700\"/>\n    \u003c/svg>\n  \u003c/article>\n  \u003carticle>\n    \u003csvg class=\"pic top\" viewBox=\"0 0 290 170\" aria-hidden=\"true\">\n      \u003cpath d=\"M76 100C112 92 112 146 72 142\" fill=\"none\" stroke=\"#14332a\" stroke-width=\"9\"/>\u003cpath d=\"M6 84H80V156Q80 170 66 170H20Q6 170 6 156Z\" fill=\"#f3bd4c\"/>\u003crect x=\"2\" y=\"78\" width=\"82\" height=\"10\" rx=\"5\" fill=\"#14332a\"/>\n      \u003crect x=\"126\" y=\"26\" width=\"64\" height=\"144\" rx=\"14\" fill=\"#2c6a56\"/>\u003crect x=\"132\" y=\"4\" width=\"52\" height=\"30\" rx=\"8\" fill=\"#14332a\"/>\u003crect x=\"126\" y=\"66\" width=\"64\" height=\"12\" fill=\"#cfe3d6\"/>\n      \u003cpath d=\"M212 96H284L274 170H222Z\" fill=\"#e57d60\"/>\u003cpath d=\"M214 112H282L279 134H217Z\" fill=\"#f6faf5\"/>\n    \u003c/svg>\n    \u003ch2 class=\"low\">可以帶自己的杯子\u003c/h2>\n  \u003c/article>\n\u003c/section>\n\n\u003csection class=\"beans\" id=\"beans\" data-sec=\"stats\">\n  \u003ch2>本週\u003cbr>豆單\u003c/h2>\n  \u003cul class=\"rail\">\n    \u003cli>\u003cdiv class=\"board\" style=\"--c:var(--lemon)\">\u003ch3>\u003csmall>衣索比亞 \u003c/small>耶加雪菲\u003c/h3>\u003cp>NT$ \u003cb>180\u003c/b>\u003c/p>\u003c/div>\u003c/li>\n    \u003cli>\u003cdiv class=\"board\" style=\"--c:var(--amber)\">\u003ch3>\u003csmall>哥倫比亞 \u003c/small>薇拉\u003c/h3>\u003cp>NT$ \u003cb>160\u003c/b>\u003c/p>\u003c/div>\u003c/li>\n    \u003cli>\u003cdiv class=\"board\" style=\"--c:var(--cherry)\">\u003ch3>\u003csmall>肯亞 \u003c/small>AA\u003c/h3>\u003cp>NT$ \u003cb>200\u003c/b>\u003c/p>\u003c/div>\u003c/li>\n  \u003c/ul>\n\u003c/section>\n\n\u003csection class=\"quote\" data-sec=\"quote\">\n  \u003cfigure>\n    \u003cblockquote>「\u003cspan>老闆會問你\u003c/span>\u003cspan>今天想喝\u003c/span>\u003cspan>\u003cmark style=\"--m:#fff3b8\">酸一點\u003c/mark>還是\u003c/span>\u003cspan>\u003cmark style=\"--m:#e57d60\">甜一點\u003c/mark>。」\u003c/span>\u003c/blockquote>\n    \u003cfigcaption>— Google 評論\u003c/figcaption>\n  \u003c/figure>\n\u003c/section>\n\n\u003csection class=\"info\" id=\"way\" data-sec=\"pricing\">\n  \u003cdiv>\n    \u003cp class=\"hours\">\u003cspan>週三到週日\u003c/span> \u003ctime>10:00–18:00\u003c/time>\u003c/p>\n    \u003cdiv class=\"week\" aria-hidden=\"true\">\u003ci class=\"off\">一\u003c/i>\u003ci class=\"off\">二\u003c/i>\u003ci>三\u003c/i>\u003ci>四\u003c/i>\u003ci>五\u003c/i>\u003ci>六\u003c/i>\u003ci>日\u003c/i>\u003c/div>\n  \u003c/div>\n  \u003caddress class=\"plate\">\u003cspan class=\"a\">台南市中西區\u003c/span>\u003cspan class=\"b\">\u003cspan>某某街\u003c/span> \u003cspan>12 巷\u003c/span>\u003c/span> \u003cspan class=\"c\">\u003cb>3\u003c/b> 號\u003c/span>\u003c/address>\n\u003c/section>\n\n\u003csection class=\"end\" data-sec=\"cta\">\n  \u003cdiv class=\"txt\">\n    \u003ch2>\u003cspan>路過就\u003c/span>\u003cspan>進來坐\u003c/span>\u003c/h2>\n    \u003ca class=\"btn\" href=\"https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8D%97%E5%B8%82%E4%B8%AD%E8%A5%BF%E5%8D%80%E6%9F%90%E6%9F%90%E8%A1%9712%E5%B7%B73%E8%99%9F\" target=\"_blank\" rel=\"noopener\">開啟地圖\u003c/a>\n  \u003c/div>\n  \u003csvg viewBox=\"0 0 600 560\" aria-hidden=\"true\">\n    \u003cdefs>\u003clinearGradient id=\"spill\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\u003cstop offset=\"0\" stop-color=\"#ffe2a3\" stop-opacity=\".75\"/>\u003cstop offset=\"1\" stop-color=\"#ffe2a3\" stop-opacity=\".12\"/>\u003c/linearGradient>\u003c/defs>\n    \u003crect x=\"40\" y=\"0\" width=\"520\" height=\"460\" fill=\"#1d4a3c\"/>\n    \u003crect x=\"40\" y=\"452\" width=\"1400\" height=\"8\" fill=\"#2c6a56\"/>\u003crect x=\"-1400\" y=\"452\" width=\"1440\" height=\"8\" fill=\"#2c6a56\"/>\n    \u003crect x=\"96\" y=\"110\" width=\"200\" height=\"342\" fill=\"#ffe2a3\"/>\n    \u003cpath d=\"M96 452H296L360 560H20Z\" fill=\"url(#spill)\"/>\n    \u003crect x=\"96\" y=\"110\" width=\"66\" height=\"342\" fill=\"#2c6a56\"/>\u003crect x=\"108\" y=\"128\" width=\"42\" height=\"150\" fill=\"#f6c765\"/>\u003ccircle cx=\"148\" cy=\"306\" r=\"5\" fill=\"#f3bd4c\"/>\n    \u003cpath d=\"M230 110V176\" stroke=\"#14332a\" stroke-width=\"4\"/>\u003cpath d=\"M204 200Q206 174 230 174T256 200Z\" fill=\"#c93f2e\"/>\u003ccircle cx=\"230\" cy=\"203\" r=\"9\" fill=\"#fff\"/>\n    \u003cpath d=\"M162 340H296V354H162Z\" fill=\"#14332a\"/>\u003cuse href=\"#stool\" transform=\"translate(176 352) scale(.53)\"/>\u003cuse href=\"#stool\" transform=\"translate(234 352) scale(.53)\"/>\n    \u003crect x=\"344\" y=\"150\" width=\"168\" height=\"168\" fill=\"#f6c765\"/>\n    \u003cg transform=\"translate(344 150) scale(1.105)\" fill=\"none\" stroke=\"#14332a\" stroke-width=\"5\" stroke-linecap=\"round\">\u003cpath d=\"M0 0H152V152H0Z\" stroke-width=\"8\"/>\u003cuse href=\"#curl\"/>\u003cuse href=\"#curl\" transform=\"rotate(90 76 76)\"/>\u003cuse href=\"#curl\" transform=\"rotate(180 76 76)\"/>\u003cuse href=\"#curl\" transform=\"rotate(270 76 76)\"/>\u003c/g>\n    \u003crect x=\"332\" y=\"318\" width=\"192\" height=\"12\" fill=\"#2c6a56\"/>\n    \u003cpath d=\"M76 92H536L556 124H56Z\" fill=\"#c93f2e\"/>\u003crect x=\"56\" y=\"122\" width=\"500\" height=\"10\" fill=\"#a52f21\"/>\n    \u003ctext x=\"306\" y=\"66\" text-anchor=\"middle\" font-size=\"46\" font-weight=\"900\" letter-spacing=\"10\" fill=\"#ffe2a3\" font-family=\"inherit\">巷口手沖\u003c/text>\n    \u003cuse href=\"#stool\" transform=\"translate(398 360) scale(.5)\"/>\n  \u003c/svg>\n\u003c/section>\n\n\u003c/main>\n\u003c/body>\n\u003c/html>\n","htmlB":"\u003c!DOCTYPE html>\n\u003chtml lang=\"zh-Hant-TW\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\u003ctitle>巷口手沖｜台南巷子裡的自家烘焙咖啡店\u003c/title>\n\u003cmeta name=\"description\" content=\"台南巷子裡的自家烘焙咖啡店。每週三烘豆，豆子只賣兩週。週三到週日 10:00–18:00。\">\n\u003cmeta name=\"theme-color\" content=\"#FEF3C7\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n\u003clink rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;900&display=swap\">\n\u003cstyle>\n:root{\n  --primary:#92400E; --primary-deep:#6F2F09; --on-primary:#FFFFFF;\n  --bg:#FEF3C7; --surface:#FFFBEB; --butter:#FDE68A; --apricot:#F2A33A; --apricot-deep:#E8932A;\n  --ink:#451A03; --text:#78350F; --leaf:#24543F; --cherry:#B93A1E; --cream:#FFF8E1;\n  --serif:\"Noto Serif TC\",\"Songti TC\",serif; --sans:\"Noto Sans TC\",\"PingFang TC\",\"Microsoft JhengHei\",sans-serif;\n  --pad:clamp(24px,5vw,80px); --gap-block:clamp(72px,10vw,144px);\n  --radius:10px; --move:240ms cubic-bezier(.2,.8,.3,1);\n}\n*{box-sizing:border-box;margin:0}\nhtml{scroll-behavior:smooth;-webkit-text-size-adjust:100%}\nbody{font:400 17px/1.7 var(--sans);color:var(--text);background:var(--bg);overflow-x:hidden}\nh1,h2,h3{font-family:var(--serif);font-weight:900;color:var(--ink);line-height:1.2}\nsvg{display:block}\nul{list-style:none;padding:0}\na{color:inherit}\n.nb{display:inline-block}\n.skip{position:absolute;left:16px;top:-80px;z-index:100;background:var(--ink);color:var(--cream);padding:12px 20px;border-radius:var(--radius)}\n.skip:focus{top:16px}\n:focus-visible{outline:3px solid var(--ink);outline-offset:3px}\n\n.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:12px 28px;border-radius:var(--radius);\n  font-weight:700;font-size:18px;line-height:1.3;text-decoration:none;white-space:nowrap;touch-action:manipulation;\n  transition:background-color var(--move),color var(--move),transform var(--move)}\n.btn:active{transform:scale(.97)}\n.btn-main{background:var(--primary);color:var(--on-primary)}\n.btn-main:hover{background:var(--primary-deep)}\n.btn-sub{color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}\n.btn-sub:hover{background:var(--ink);color:var(--cream)}\n\n/* 主視覺 */\n.hero{display:grid;grid-template-columns:minmax(0,54fr) minmax(0,46fr);min-height:min(92svh,920px)}\n.hero-copy{display:flex;flex-direction:column;padding:28px var(--pad) clamp(40px,6vh,72px)}\n.top{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:16px;font-weight:500}\n.brand{font:900 24px/1.3 var(--serif);color:var(--ink)}\n.hero-main{margin:auto 0;padding-top:32px}\nh1{font-size:clamp(68px,min(10vw,16.5svh),152px);line-height:1.12;margin-left:-.04em}\nh1 span{display:block}\n.lead{font-size:clamp(19px,1.7vw,24px);font-weight:500;margin:28px 0 32px}\n.actions{display:flex;flex-wrap:wrap;gap:12px}\n.hero-art{position:relative;background:var(--apricot);overflow:hidden}\n.hero-art svg{position:absolute;inset:0;width:100%;height:100%}\n.fill{animation:fill 9s cubic-bezier(.3,.1,.4,1) both}\n.drip{animation:drip 1s cubic-bezier(.6,0,1,.7) 9 both}\n@keyframes fill{from{transform:translateY(96px)}to{transform:none}}\n@keyframes drip{from{transform:none;opacity:1}90%{opacity:1}to{transform:translateY(96px);opacity:0}}\n\n/* 特色 */\n.features{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:1fr 1fr}\n.feat{position:relative;overflow:hidden;min-height:340px;display:flex;flex-direction:column;justify-content:space-between;gap:40px;padding:clamp(32px,4vw,56px) var(--pad)}\n.feat h2{font-size:clamp(32px,3.6vw,52px)}\n.feat svg{width:100%;height:auto}\n.roast{grid-row:span 2;background:var(--primary);padding-bottom:0}\n.roast h2,.cups h2{color:var(--cream)}\n.roast svg{flex:1;min-height:0;width:calc(100% + 2*var(--pad));margin:0 calc(-1*var(--pad))}\n.seats{background:var(--butter);padding-bottom:0}\n.cups{background:var(--leaf);padding-bottom:0}\n.seats svg,.cups svg{max-width:720px}\n\n/* 豆單 */\n.beans{background:var(--surface);padding:var(--gap-block) 0}\n.beans h2{font-size:clamp(44px,6vw,88px);padding:0 var(--pad);margin-bottom:clamp(40px,5vw,72px)}\n.shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}\n.bag{display:flex;justify-content:center;border-bottom:20px solid var(--primary)}\n.bag svg{width:min(62%,270px);height:auto;transition:transform var(--move);transform-origin:50% 100%}\n.shelf li:hover .bag svg{transform:rotate(-2deg)}\n.shelf li:nth-child(2):hover .bag svg{transform:rotate(2deg)}\n.tag{padding:28px 16px 0;text-align:center}\n.tag h3{font-size:clamp(26px,2.5vw,36px)}\n.tag h3 span{display:block;font:500 18px/1.5 var(--sans);color:var(--text)}\n.price{font-weight:700;font-size:24px;color:var(--primary);font-variant-numeric:tabular-nums;margin-top:8px}\n\n/* 見證 */\n.quote{background:var(--ink);color:var(--cream);padding:var(--gap-block) var(--pad)}\n.quote figure{max-width:1200px;margin:0 auto}\n.quote blockquote{font:600 clamp(38px,6.6vw,96px)/1.4 var(--serif);}\n.quote .ln{display:block}\n.quote .ln:first-child{margin-left:-.5em}\n.quote .sour{color:#F7C948}\n.quote .sweet{color:#F59A6B}\n.quote figcaption{margin-top:36px;font-size:18px;color:var(--butter);padding-left:4px}\n\n/* 營業資訊 */\n.info{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(40px,6vw,96px);align-items:center;padding:var(--gap-block) var(--pad)}\n.days{font:900 clamp(34px,4vw,56px)/1.25 var(--serif);color:var(--ink)}\n.hours{font:700 clamp(46px,7vw,104px)/1.15 var(--sans);color:var(--primary);font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}\n.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:620px;margin-top:32px;font-weight:700}\n.week span{height:56px;display:grid;place-items:center;border-radius:var(--radius);background:var(--primary);color:var(--on-primary)}\n.week .off{background:none;color:var(--text);font-weight:400;border:2px dashed #B98645}\n.plate{font-style:normal;background:var(--leaf);color:#fff;border-radius:var(--radius);padding:14px;text-align:center}\n.plate>div{position:relative;border:2px solid #fff;border-radius:4px;padding:28px 32px 24px}\n.plate>div::before,.plate>div::after{content:\"\";position:absolute;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#DCE5DF}\n.plate>div::before{left:10px}.plate>div::after{right:10px}\n.plate span{display:block}\n.plate .a{font-size:18px;font-weight:500}\n.plate .b{font-size:clamp(26px,2.6vw,36px);font-weight:700;line-height:1.4}\n.plate .c{font-size:clamp(72px,8vw,112px);font-weight:700;line-height:1.15}\n\n/* 結尾 */\n.cta{background:var(--apricot);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:32px;padding:var(--gap-block) var(--pad) 0;border-bottom:20px solid var(--ink)}\n.cta-copy{align-self:center;padding-bottom:clamp(48px,7vw,96px)}\n.cta h2{font-size:clamp(52px,7.4vw,112px);line-height:1.15;margin-bottom:36px}\n.cta .btn-main{background:var(--ink);color:var(--cream)}\n.cta .btn-main:hover{background:var(--primary-deep)}\n.cta svg{width:100%;height:auto}\nfooter{background:var(--ink);color:var(--butter);padding:24px var(--pad) 40px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:16px}\nfooter b{font:900 20px/1.4 var(--serif);color:var(--cream)}\n\n@media (max-width:820px){\n  .hero{grid-template-columns:minmax(0,1fr);min-height:0}\n  .hero-copy{padding-top:20px;padding-bottom:36px}\n  .brand{font-size:21px}\n  h1{font-size:clamp(60px,20vw,120px)}\n  .lead{margin:20px 0 24px}\n  .hero-art{height:min(112vw,640px)}\n  .features{grid-template-columns:minmax(0,1fr);grid-template-rows:none}\n  .feat{min-height:0}\n  .roast{grid-row:auto}\n  .roast svg{flex:none;height:280px}\n  .shelf{grid-template-columns:minmax(0,1fr);gap:40px}\n  .shelf li{display:grid;grid-template-columns:44% minmax(0,1fr);align-items:end;border-bottom:14px solid var(--primary)}\n  .bag{border:0}\n  .bag svg{width:78%}\n  .tag{text-align:left;padding:0 16px 28px 4px}\n  .info,.cta{grid-template-columns:minmax(0,1fr)}\n  .hours{font-size:clamp(40px,13.2vw,88px)}\n  .cta-copy{padding-bottom:16px}\n}\n@media (max-width:400px){.btn{padding-inline:20px;font-size:17px}}\n@media (prefers-reduced-motion:reduce){\n  html{scroll-behavior:auto}\n  *,*::before,*::after{animation:none!important;transition:none!important}\n  .drip{display:none}\n}\n\u003c/style>\n\u003c/head>\n\u003cbody>\n\u003ca class=\"skip\" href=\"#main\">跳到主要內容\u003c/a>\n\u003cmain id=\"main\">\n\n\u003csection class=\"hero\" data-sec=\"hero\">\n  \u003cdiv class=\"hero-copy\">\n    \u003cdiv class=\"top\">\u003cspan class=\"brand\">巷口手沖\u003c/span>\u003cspan>週三到週日 10:00–18:00\u003c/span>\u003c/div>\n    \u003cdiv class=\"hero-main\">\n      \u003ch1 aria-label=\"一杯慢慢沖的咖啡\">\u003cspan>一杯\u003c/span>\u003cspan>慢慢沖的\u003c/span>\u003cspan>咖啡\u003c/span>\u003c/h1>\n      \u003cp class=\"lead\">\u003cspan class=\"nb\">每週三烘豆，\u003c/span>\u003cspan class=\"nb\">豆子只賣兩週\u003c/span>\u003c/p>\n      \u003cdiv class=\"actions\">\u003ca class=\"btn btn-main\" href=\"#beans\">看本週豆單\u003c/a>\u003ca class=\"btn btn-sub\" href=\"#info\">怎麼來\u003c/a>\u003c/div>\n    \u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"hero-art\">\n    \u003csvg viewBox=\"0 0 660 800\" preserveAspectRatio=\"xMidYMax slice\" role=\"img\" aria-label=\"手沖壺把水細細地倒進濾杯，咖啡慢慢滴進下壺\">\n      \u003cdefs>\n        \u003cpattern id=\"tile\" width=\"110\" height=\"110\" patternUnits=\"userSpaceOnUse\" y=\"30\">\n          \u003cpath fill=\"#E8932A\" d=\"M0 0h55A55 55 0 0 1 0 55zM110 110H55a55 55 0 0 1 55-55z\"/>\n          \u003cpath fill=\"#F7B557\" d=\"M110 0v55A55 55 0 0 1 55 0zM0 110V55a55 55 0 0 1 55 55z\"/>\n        \u003c/pattern>\n        \u003cclipPath id=\"jar\">\u003cpath d=\"M226 508h108c4 34 52 66 52 124v38c0 12-8 20-20 20H194c-12 0-20-8-20-20v-38c0-58 48-90 52-124z\"/>\u003c/clipPath>\n      \u003c/defs>\n      \u003crect y=\"-600\" width=\"660\" height=\"1290\" fill=\"#F2A33A\"/>\n      \u003crect x=\"-330\" y=\"360\" width=\"1320\" height=\"330\" fill=\"url(#tile)\"/>\n      \u003crect x=\"-330\" y=\"690\" width=\"1320\" height=\"120\" fill=\"#78350F\"/>\n      \u003crect x=\"-330\" y=\"690\" width=\"1320\" height=\"14\" fill=\"#92400E\"/>\n      \u003c!-- 下壺 -->\n      \u003cpath d=\"M380 566c62-14 84 20 72 58-8 26-34 40-66 36\" fill=\"none\" stroke=\"#451A03\" stroke-width=\"16\" stroke-linecap=\"round\"/>\n      \u003cg clip-path=\"url(#jar)\">\n        \u003crect x=\"160\" y=\"490\" width=\"240\" height=\"210\" fill=\"#FFF3D0\"/>\n        \u003crect class=\"drip\" x=\"277\" y=\"506\" width=\"6\" height=\"18\" rx=\"3\" fill=\"#6B2A08\"/>\n        \u003cg class=\"fill\">\u003crect x=\"160\" y=\"588\" width=\"240\" height=\"220\" fill=\"#6B2A08\"/>\u003crect x=\"160\" y=\"588\" width=\"240\" height=\"9\" fill=\"#A8500F\"/>\u003c/g>\n        \u003cpath d=\"M204 606c-8 14-10 30-10 52\" fill=\"none\" stroke=\"#fff\" stroke-opacity=\".5\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n      \u003c/g>\n      \u003crect x=\"218\" y=\"496\" width=\"124\" height=\"16\" rx=\"8\" fill=\"#451A03\"/>\n      \u003c!-- 水流，在濾紙後面 -->\n      \u003cpath d=\"M280 158V400\" stroke=\"#FFFDF5\" stroke-width=\"7\"/>\n      \u003c!-- 濾杯 -->\n      \u003cpath d=\"M160 318h240l-12 40H172z\" fill=\"#FFFDF5\"/>\n      \u003cpath d=\"M160 318h240l-4 13H164z\" fill=\"#F3DFAE\"/>\n      \u003cpath d=\"M276.500 158h7v166h-7z\" fill=\"#FFFDF5\"/>\n      \u003cpath d=\"M392 366c56-8 74 24 58 52-12 20-42 26-74 16\" fill=\"none\" stroke=\"#B93A1E\" stroke-width=\"17\" stroke-linecap=\"round\"/>\n      \u003cpath d=\"M156 344h248c5 0 8 4 6 9l-58 119H208L150 353c-2-5 1-9 6-9z\" fill=\"#B93A1E\"/>\n      \u003cpath d=\"M196 366l42 88M238 366l21 88M280 366v88M322 366l-21 88M364 366l-42 88\" stroke=\"#8F2812\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n      \u003crect x=\"184\" y=\"470\" width=\"192\" height=\"20\" rx=\"10\" fill=\"#B93A1E\"/>\n      \u003c!-- 手沖壺 -->\n      \u003cg transform=\"translate(37 14) scale(.9) rotate(-9 500 200)\">\n        \u003cpath d=\"M590 116c84-12 96 130 10 150\" fill=\"none\" stroke=\"#451A03\" stroke-width=\"22\" stroke-linecap=\"round\"/>\n        \u003cpath d=\"M428 262c-74 4-50-142-112-150-22-3-34 8-38 24\" fill=\"none\" stroke=\"#24543F\" stroke-width=\"20\" stroke-linecap=\"round\"/>\n        \u003cpath d=\"M442 96h132c6 0 10 4 11 10l31 176c1 8-4 14-12 14H412c-8 0-13-6-12-14l31-176c1-6 5-10 11-10z\" fill=\"#24543F\"/>\n        \u003cpath d=\"M456 118l-25 150\" stroke=\"#4C8468\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n        \u003crect x=\"430\" y=\"82\" width=\"156\" height=\"20\" rx=\"10\" fill=\"#1A3F2F\"/>\n        \u003cpath d=\"M484 82c0-14 10-12 10-26h28c0 14 10 12 10 26z\" fill=\"#451A03\"/>\n      \u003c/g>\n      \u003c!-- 杯子 -->\n      \u003cpath d=\"M588 612c44-6 46 48-8 46\" fill=\"none\" stroke=\"#FFF8E1\" stroke-width=\"13\"/>\n      \u003cpath d=\"M486 596h108v36c0 34-20 50-54 50s-54-16-54-50z\" fill=\"#FFF8E1\"/>\n      \u003cpath d=\"M486 614h108v12H486z\" fill=\"#24543F\"/>\n      \u003crect x=\"470\" y=\"680\" width=\"140\" height=\"10\" rx=\"5\" fill=\"#FDE68A\"/>\n    \u003c/svg>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"features\" data-sec=\"features\" aria-label=\"特色\">\n  \u003carticle class=\"feat roast\">\n    \u003ch2>自家淺焙\u003c/h2>\n    \u003csvg viewBox=\"0 0 600 560\" preserveAspectRatio=\"xMidYMin slice\" aria-hidden=\"true\">\n      \u003cdefs>\u003cg id=\"bean\">\u003cellipse rx=\"58\" ry=\"80\"/>\u003cpath d=\"M6-80C-34-34 38 26-6 80\" fill=\"none\" stroke=\"#7A3409\" stroke-width=\"9\"/>\u003c/g>\u003c/defs>\n      \u003cg id=\"beanfield\">\n        \u003cg fill=\"#DDA45C\">\u003cuse href=\"#bean\" transform=\"translate(80 110) rotate(28)\"/>\u003cuse href=\"#bean\" transform=\"translate(520 120) rotate(34)\"/>\u003cuse href=\"#bean\" transform=\"translate(300 300) rotate(24)\"/>\u003cuse href=\"#bean\" transform=\"translate(80 490) rotate(32)\"/>\u003cuse href=\"#bean\" transform=\"translate(520 485) rotate(22)\"/>\u003c/g>\n        \u003cg fill=\"#C98738\">\u003cuse href=\"#bean\" transform=\"translate(300 105) rotate(-34)\"/>\u003cuse href=\"#bean\" transform=\"translate(80 300) rotate(-30)\"/>\u003cuse href=\"#bean\" transform=\"translate(300 490) rotate(-28)\"/>\u003c/g>\n        \u003cuse href=\"#bean\" fill=\"#F3CB86\" transform=\"translate(520 300) rotate(-32)\"/>\n      \u003c/g>\n    \u003c/svg>\n  \u003c/article>\n  \u003carticle class=\"feat seats\">\n    \u003ch2>只有八個座位\u003c/h2>\n    \u003csvg viewBox=\"0 0 720 190\" aria-hidden=\"true\">\n      \u003cdefs>\u003cg id=\"stool\">\u003cpath d=\"M-18 84l-12 106M18 84l12 106M-25 146h50\" stroke=\"#451A03\" stroke-width=\"7\" fill=\"none\"/>\u003crect x=\"-32\" y=\"70\" width=\"64\" height=\"18\" rx=\"9\"/>\u003c/g>\u003c/defs>\n      \u003crect width=\"720\" height=\"20\" y=\"24\" rx=\"6\" fill=\"#92400E\"/>\n      \u003cpath d=\"M24 44v146M696 44v146\" stroke=\"#92400E\" stroke-width=\"14\"/>\n      \u003cg fill=\"#92400E\">\u003cuse href=\"#stool\" x=\"80\"/>\u003cuse href=\"#stool\" x=\"160\"/>\u003cuse href=\"#stool\" x=\"240\"/>\u003cuse href=\"#stool\" x=\"320\"/>\u003cuse href=\"#stool\" x=\"400\"/>\u003cuse href=\"#stool\" x=\"560\"/>\u003cuse href=\"#stool\" x=\"640\"/>\u003c/g>\n      \u003cuse href=\"#stool\" x=\"480\" fill=\"#B93A1E\"/>\n      \u003cpath d=\"M462 0h36v10c0 9-7 14-18 14s-18-5-18-14z\" fill=\"#B93A1E\"/>\n    \u003c/svg>\n  \u003c/article>\n  \u003carticle class=\"feat cups\">\n    \u003ch2>\u003cspan class=\"nb\">可以帶\u003c/span>\u003cspan class=\"nb\">自己的杯子\u003c/span>\u003c/h2>\n    \u003csvg viewBox=\"0 0 720 190\" aria-hidden=\"true\">\n      \u003cpath d=\"M96 92c42-6 44 62-4 58\" fill=\"none\" stroke=\"#FDE68A\" stroke-width=\"14\"/>\u003cpath d=\"M4 66h98v112c0 8-4 12-12 12H16c-8 0-12-4-12-12z\" fill=\"#FDE68A\"/>\n      \u003cpath d=\"M172 34h92l-12 148c0 5-4 8-9 8h-50c-5 0-9-3-9-8z\" fill=\"#F2A33A\"/>\u003crect x=\"164\" y=\"20\" width=\"108\" height=\"20\" rx=\"8\" fill=\"#FFF8E1\"/>\u003cpath d=\"M177 84h82l-4 50h-74z\" fill=\"#B93A1E\"/>\n      \u003cpath d=\"M330 44h76v134c0 8-4 12-12 12h-52c-8 0-12-4-12-12z\" fill=\"#FFF8E1\"/>\u003cpath d=\"M338 0h60v45h-60z\" fill=\"#F2A33A\"/>\u003crect x=\"330\" y=\"64\" width=\"76\" height=\"12\" fill=\"#92400E\"/>\n      \u003cpath d=\"M558 112c40-8 44 46-8 50\" fill=\"none\" stroke=\"#FFF8E1\" stroke-width=\"10\"/>\u003cpath d=\"M462 94h104v70c0 18-8 26-26 26h-52c-18 0-26-8-26-26z\" fill=\"#FFF8E1\"/>\u003crect x=\"458\" y=\"88\" width=\"112\" height=\"11\" rx=\"5\" fill=\"#B93A1E\"/>\n      \u003cpath d=\"M630 74h84l-10 108c0 5-4 8-9 8h-46c-5 0-9-3-9-8z\" fill=\"#DDA45C\"/>\u003cpath d=\"M634 112h76M638 148h68\" stroke=\"#92400E\" stroke-width=\"7\"/>\n    \u003c/svg>\n  \u003c/article>\n\u003c/section>\n\n\u003csection class=\"beans\" id=\"beans\" data-sec=\"stats\" aria-labelledby=\"beans-h\">\n  \u003ch2 id=\"beans-h\">本週豆單\u003c/h2>\n  \u003cul class=\"shelf\">\n    \u003cli>\n      \u003cdiv class=\"bag\">\u003csvg viewBox=\"0 0 240 330\" aria-hidden=\"true\">\n        \u003cpath d=\"M22 40h196l14 278c0 8-4 12-12 12H20c-8 0-12-4-12-12z\" fill=\"#24543F\"/>\u003cpath d=\"M22 8h196v40H22z\" fill=\"#1A3F2F\"/>\u003cpath d=\"M10 26h220\" stroke=\"#F2A33A\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n        \u003crect x=\"45\" y=\"100\" width=\"150\" height=\"180\" fill=\"#FFF8E1\"/>\n        \u003cg transform=\"translate(120 190)\">\u003cg fill=\"#F2A33A\">\u003cpath id=\"pt\" d=\"M0 0C-34-26-24-60 0-70 24-60 34-26 0 0z\"/>\u003cuse href=\"#pt\" transform=\"rotate(72)\"/>\u003cuse href=\"#pt\" transform=\"rotate(144)\"/>\u003cuse href=\"#pt\" transform=\"rotate(216)\"/>\u003cuse href=\"#pt\" transform=\"rotate(288)\"/>\u003c/g>\u003ccircle r=\"14\" fill=\"#B93A1E\"/>\u003c/g>\n      \u003c/svg>\u003c/div>\n      \u003cdiv class=\"tag\">\u003ch3>\u003cspan>衣索比亞\u003c/span> 耶加雪菲\u003c/h3>\u003cp class=\"price\">NT$ 180\u003c/p>\u003c/div>\n    \u003c/li>\n    \u003cli>\n      \u003cdiv class=\"bag\">\u003csvg viewBox=\"0 0 240 330\" aria-hidden=\"true\">\n        \u003cpath d=\"M22 40h196l14 278c0 8-4 12-12 12H20c-8 0-12-4-12-12z\" fill=\"#F2A33A\"/>\u003cpath d=\"M22 8h196v40H22z\" fill=\"#D9821C\"/>\u003cpath d=\"M10 26h220\" stroke=\"#451A03\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n        \u003crect x=\"45\" y=\"100\" width=\"150\" height=\"180\" fill=\"#FFF8E1\"/>\n        \u003ccircle cx=\"152\" cy=\"146\" r=\"24\" fill=\"#B93A1E\"/>\u003cpath d=\"M45 280v-50l48-64 54 72 22-28 26 32v38z\" fill=\"#24543F\"/>\u003cpath d=\"M45 280v-18l58-30 92 34v14z\" fill=\"#92400E\"/>\n      \u003c/svg>\u003c/div>\n      \u003cdiv class=\"tag\">\u003ch3>\u003cspan>哥倫比亞\u003c/span> 薇拉\u003c/h3>\u003cp class=\"price\">NT$ 160\u003c/p>\u003c/div>\n    \u003c/li>\n    \u003cli>\n      \u003cdiv class=\"bag\">\u003csvg viewBox=\"0 0 240 330\" aria-hidden=\"true\">\n        \u003cpath d=\"M22 40h196l14 278c0 8-4 12-12 12H20c-8 0-12-4-12-12z\" fill=\"#B93A1E\"/>\u003cpath d=\"M22 8h196v40H22z\" fill=\"#8F2812\"/>\u003cpath d=\"M10 26h220\" stroke=\"#FDE68A\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n        \u003crect x=\"45\" y=\"100\" width=\"150\" height=\"180\" fill=\"#FFF8E1\"/>\n        \u003cpath d=\"M45 280L82.500 100 120 280zM120 280l37.500-180L195 280z\" fill=\"#451A03\"/>\u003cpath d=\"M67 280l15.500-74L98 280zM142 280l15.500-74L173 280z\" fill=\"#F2A33A\"/>\n      \u003c/svg>\u003c/div>\n      \u003cdiv class=\"tag\">\u003ch3>\u003cspan>肯亞\u003c/span> AA\u003c/h3>\u003cp class=\"price\">NT$ 200\u003c/p>\u003c/div>\n    \u003c/li>\n  \u003c/ul>\n\u003c/section>\n\n\u003csection class=\"quote\" data-sec=\"quote\" aria-label=\"見證\">\n  \u003cfigure>\n    \u003cblockquote>\u003cspan class=\"ln\">「老闆會問你\u003c/span>\u003cspan class=\"ln\">今天想喝\u003cspan class=\"sour\">酸一點\u003c/span>\u003c/span>\u003cspan class=\"ln\">還是\u003cspan class=\"sweet\">甜一點\u003c/span>。」\u003c/span>\u003c/blockquote>\n    \u003cfigcaption>— Google 評論\u003c/figcaption>\n  \u003c/figure>\n\u003c/section>\n\n\u003csection class=\"info\" id=\"info\" data-sec=\"pricing\" aria-label=\"營業資訊\">\n  \u003cdiv>\n    \u003ch2 class=\"days\">週三到週日\u003c/h2>\n    \u003cp class=\"hours\">10:00–18:00\u003c/p>\n    \u003cdiv class=\"week\" aria-hidden=\"true\">\u003cspan class=\"off\">一\u003c/span>\u003cspan class=\"off\">二\u003c/span>\u003cspan>三\u003c/span>\u003cspan>四\u003c/span>\u003cspan>五\u003c/span>\u003cspan>六\u003c/span>\u003cspan>日\u003c/span>\u003c/div>\n  \u003c/div>\n  \u003caddress class=\"plate\">\u003cdiv>\u003cspan class=\"a\">台南市中西區\u003c/span>\u003cspan class=\"b\">某某街 12 巷\u003c/span>\u003cspan class=\"c\">3 號\u003c/span>\u003c/div>\u003c/address>\n\u003c/section>\n\n\u003csection class=\"cta\" data-sec=\"cta\">\n  \u003cdiv class=\"cta-copy\">\n    \u003ch2>\u003cspan class=\"nb\">路過就\u003c/span>\u003cbr>\u003cspan class=\"nb\">進來坐\u003c/span>\u003c/h2>\n    \u003ca class=\"btn btn-main\" href=\"https://www.google.com/maps/search/?api=1&amp;query=%E5%8F%B0%E5%8D%97%E5%B8%82%E4%B8%AD%E8%A5%BF%E5%8D%80%E6%9F%90%E6%9F%90%E8%A1%9712%E5%B7%B73%E8%99%9F\" target=\"_blank\" rel=\"noopener\">開啟地圖\u003c/a>\n  \u003c/div>\n  \u003csvg viewBox=\"0 0 640 480\" aria-hidden=\"true\">\n    \u003cpath d=\"M40 0h560v480H40z\" fill=\"#FCD583\"/>\u003cpath d=\"M20 0h600v24H20z\" fill=\"#92400E\"/>\n    \u003c!-- 窗與吧台 -->\n    \u003cpath d=\"M80 170h300v200H80z\" fill=\"#FFF3D0\" stroke=\"#451A03\" stroke-width=\"12\"/>\n    \u003cpath d=\"M150 176v46M230 176v30M310 176v46\" stroke=\"#451A03\" stroke-width=\"4\"/>\n    \u003cpath d=\"M126 246a24 24 0 0 1 48 0zM206 230a24 24 0 0 1 48 0zM286 246a24 24 0 0 1 48 0z\" fill=\"#B93A1E\"/>\n    \u003cpath d=\"M86 330h288v34H86z\" fill=\"#92400E\"/>\n    \u003cpath d=\"M118 296h44l-12 22h-20zM124 318h32v12h-32zM218 304h34v14c0 8-5 12-17 12s-17-4-17-12zM300 290h40l6 40h-52z\" fill=\"#24543F\"/>\n    \u003cpath d=\"M66 370h328v16H66z\" fill=\"#451A03\"/>\n    \u003c!-- 門 -->\n    \u003cpath d=\"M430 170h130v310H430z\" fill=\"#24543F\"/>\u003cpath d=\"M450 194h90v150h-90z\" fill=\"#FFF3D0\"/>\u003cpath d=\"M450 364h90v92h-90z\" fill=\"#1A3F2F\"/>\u003cpath d=\"M446 350v40\" stroke=\"#F2A33A\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n    \u003c!-- 遮陽棚 -->\n    \u003cg>\u003cpath d=\"M56 84h528v56H56z\" fill=\"#B93A1E\"/>\u003cpath fill=\"#FFF8E1\" d=\"M122 84h66v56h-66zM254 84h66v56h-66zM386 84h66v56h-66zM518 84h66v56h-66z\"/>\n    \u003cpath fill=\"#B93A1E\" d=\"M56 138h66a33 33 0 0 1-66 0zM188 138h66a33 33 0 0 1-66 0zM320 138h66a33 33 0 0 1-66 0zM452 138h66a33 33 0 0 1-66 0z\"/>\u003cpath fill=\"#FFF8E1\" d=\"M122 138h66a33 33 0 0 1-66 0zM254 138h66a33 33 0 0 1-66 0zM386 138h66a33 33 0 0 1-66 0zM518 138h66a33 33 0 0 1-66 0z\"/>\u003c/g>\n    \u003c!-- 盆栽與長凳 -->\n    \u003cpath d=\"M110 428h200v14H110zM130 442h12v38h-12zM278 442h12v38h-12z\" fill=\"#92400E\"/>\n    \u003cpath d=\"M604 420c-40-20-40-64-22-92 20 22 30 56 22 92zM604 420c-8-40 8-70 34-82 6 34-6 64-34 82z\" fill=\"#24543F\"/>\u003cpath d=\"M576 418h58l-8 62h-42z\" fill=\"#B93A1E\"/>\n  \u003c/svg>\n\u003c/section>\n\u003c/main>\n\u003cfooter>\u003cb>巷口手沖\u003c/b>\u003cspan>台南巷子裡的自家烘焙咖啡店\u003c/span>\u003c/footer>\n\u003c/body>\n\u003c/html>\n"};
+
+const $ = (id) => document.getElementById(id);
+const KEY = `taste-lab:${DATA.date}:${DATA.tool}`;
+/** @type {{a:number, b:number, note:string}} */
+const state = Object.assign({ a: 0, b: 0, note: '' }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+
+/** 把目前評分存進 localStorage。 */
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+/** @type {'a'|'b'} */
+let current = 'a';
+
+/**
+ * 去掉空白，比對文案用。
+ * @param {string} t
+ * @returns {string}
+ */
+const norm = (t) => t.replace(/\s+/g, '');
+
+/**
+ * 在某一版裡找出各區塊的元素。先找 data-sec，找不到就用題目的固定文案去找，
+ * 再往上爬到佔滿整列的那一層。
+ * @param {'a'|'b'} v
+ * @returns {{id:string, name:string, el:Element}[]}
+ */
+function sections(v) {
+  const doc = $('f-' + v).contentDocument;
+  if (!doc || !doc.body) return [];
+  const out = [];
+  for (const a of DATA.anchors) {
+    let el = doc.querySelector(`[data-sec="${a.id}"]`);
+    if (!el && a.text) {
+      const needle = norm(a.text);
+      let best = null;
+      for (const e of doc.body.querySelectorAll('*')) {
+        if (e.tagName === 'SCRIPT' || e.tagName === 'STYLE' || e.closest('nav')) continue;
+        if (norm(e.textContent).includes(needle)) best = e;
+      }
+      el = best;
+      while (el && el.parentElement && el.parentElement !== doc.body && el.parentElement.tagName !== 'MAIN'
+        && !['SECTION', 'HEADER', 'FOOTER'].includes(el.tagName)) el = el.parentElement;
+    }
+    if (el && !out.some((o) => o.el === el)) out.push({ id: a.id, name: a.name, el });
+  }
+  return out;
+}
+
+/**
+ * 元素頂端在整頁裡的位置。
+ * @param {'a'|'b'} v
+ * @param {Element} el
+ * @returns {number}
+ */
+function topOf(v, el) {
+  return el.getBoundingClientRect().top + $('f-' + v).contentWindow.scrollY;
+}
+
+/**
+ * 目前這一版捲到哪個區塊、在區塊裡的幾成。
+ * @param {'a'|'b'} v
+ * @returns {{id:string, frac:number}|null}
+ */
+function whereAmI(v) {
+  const win = $('f-' + v).contentWindow;
+  const secs = sections(v);
+  if (!secs.length) return null;
+  const y = win.scrollY + 1;
+  let hit = secs[0];
+  for (const s of secs) if (topOf(v, s.el) <= y) hit = s;
+  const top = topOf(v, hit.el), h = Math.max(1, hit.el.getBoundingClientRect().height);
+  return { id: hit.id, frac: Math.max(0, Math.min(1, (win.scrollY - top) / h)) };
+}
+
+/**
+ * 把某一版捲到指定區塊的指定位置。
+ * @param {'a'|'b'} v
+ * @param {string} id
+ * @param {number} frac 0～1
+ */
+function goTo(v, id, frac) {
+  const s = sections(v).find((x) => x.id === id);
+  if (!s) return;
+  const y = topOf(v, s.el) + frac * s.el.getBoundingClientRect().height;
+  $('f-' + v).contentWindow.scrollTo({ top: y, behavior: 'instant' });
+}
+
+/** 把目前所在區塊標在面板的區塊按鈕上。 */
+function paintSecs() {
+  const pos = whereAmI(current);
+  document.querySelectorAll('#secs button').forEach((b) => b.setAttribute('aria-current', String(!!pos && b.dataset.id === pos.id)));
+}
+
+/**
+ * 切換顯示哪一版，並停在同一個區塊的同樣位置。
+ * @param {'a'|'b'} v
+ */
+function show(v) {
+  if (v !== current) {
+    const pos = whereAmI(current);
+    if (pos) goTo(v, pos.id, pos.frac);
+  }
+  current = v;
+  paintSecs();
+  $('f-a').classList.toggle('on', v === 'a');
+  $('f-b').classList.toggle('on', v === 'b');
+  $('btn-a').setAttribute('aria-pressed', String(v === 'a'));
+  $('btn-b').setAttribute('aria-pressed', String(v === 'b'));
+}
+
+/**
+ * 切換桌機或手機寬度。
+ * @param {boolean} mobile
+ */
+function setMobile(mobile) {
+  const pos = whereAmI(current);
+  document.body.classList.toggle('mobile', mobile);
+  if (pos) requestAnimationFrame(() => { goTo(current, pos.id, pos.frac); paintSecs(); });
+  $('btn-desk').setAttribute('aria-pressed', String(!mobile));
+  $('btn-mob').setAttribute('aria-pressed', String(mobile));
+}
+
+/**
+ * 把字串陣列填進清單。
+ * @param {string} id
+ * @param {string[]} items
+ */
+function fill(id, items) {
+  const ul = $(id);
+  for (const t of items) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }
+}
+
+/** 重畫兩排評分按鈕的選取狀態。 */
+function paintStars() {
+  document.querySelectorAll('.stars').forEach((row) => {
+    row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.n) === state[row.dataset.k])));
+  });
+}
+
+/**
+ * 組出要貼回回報的那一行。
+ * @returns {string}
+ */
+function resultLine() {
+  const a = state.a || '未評', b = state.b || '未評';
+  return `-> 主人評分 ${DATA.date} ${DATA.tool}：原本 ${a}、新版 ${b}` + (state.note.trim() ? `。${state.note.trim()}` : '');
+}
+
+document.title = `比較：${DATA.tool} ${DATA.date}`;
+$('t-tool').textContent = DATA.tool;
+$('t-sub').textContent = `${DATA.date}・題目 ${DATA.topic}`;
+$('f-a').srcdoc = DATA.htmlA;
+$('f-b').srcdoc = DATA.htmlB;
+for (const a of DATA.anchors) {
+  const b = document.createElement('button');
+  b.textContent = a.name; b.dataset.id = a.id;
+  b.addEventListener('click', () => { goTo(current, a.id, 0); paintSecs(); });
+  $('secs').appendChild(b);
+}
+for (const v of ['a', 'b']) {
+  $('f-' + v).addEventListener('load', () => {
+    const win = $('f-' + v).contentWindow;
+    win.addEventListener('scroll', () => { if (v === current) paintSecs(); }, { passive: true });
+    win.document.addEventListener('keydown', onKey);
+    paintSecs();
+  });
+}
+fill('l-points', DATA.points);
+fill('l-changes', DATA.changes);
+const diff = DATA.scoreB - DATA.scoreA;
+$('verdict').innerHTML = '';
+$('verdict').append(
+  Object.assign(document.createElement('b'), { textContent: DATA.verdict }),
+  document.createTextNode(`　盲評：原本 ${DATA.scoreA}、新版 ${DATA.scoreB}（差 ${diff > 0 ? '+' : ''}${diff}，雜訊 ${DATA.noise}）`),
+);
+
+document.querySelectorAll('.stars').forEach((row) => {
+  for (let n = 1; n <= 5; n++) {
+    const b = document.createElement('button');
+    b.textContent = String(n); b.dataset.n = String(n);
+    b.addEventListener('click', () => { state[row.dataset.k] = state[row.dataset.k] === n ? 0 : n; save(); paintStars(); });
+    row.appendChild(b);
+  }
+});
+paintStars();
+$('note').value = state.note;
+$('note').addEventListener('input', (e) => { state.note = e.target.value; save(); });
+
+$('btn-a').addEventListener('click', () => show('a'));
+$('btn-b').addEventListener('click', () => show('b'));
+$('btn-desk').addEventListener('click', () => setMobile(false));
+$('btn-mob').addEventListener('click', () => setMobile(true));
+$('btn-min').addEventListener('click', () => {
+  const min = $('panel').classList.toggle('min');
+  $('btn-min').textContent = min ? '重點與評分' : '收合';
+});
+/**
+ * 鍵盤 1、2 切換版本；在輸入框裡打字時不攔。
+ * @param {KeyboardEvent} e
+ */
+function onKey(e) {
+  const t = /** @type {Element} */ (e.target);
+  if (t && t.closest && t.closest('input, textarea, [contenteditable]')) return;
+  if (e.key === '1') show('a');
+  if (e.key === '2') show('b');
+}
+document.addEventListener('keydown', onKey);
+$('btn-copy').addEventListener('click', async () => {
+  const text = resultLine();
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copy-hint').textContent = '已複製，貼到回報的「主人補充」';
+  } catch {
+    const out = $('out'); out.hidden = false; out.value = text; out.select();
+    $('copy-hint').textContent = '複製不了，請手動複製下面這行';
+  }
+});
+show('a');
+</script>
+<a href="../../" style="position:fixed;right:14px;bottom:14px;z-index:11;padding:6px 12px;border-radius:8px;background:#16181c;color:#e8eaed;border:1px solid #3a3d44;font:13px -apple-system,sans-serif;text-decoration:none">← 總覽</a></body>
+</html>

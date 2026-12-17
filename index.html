@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TasteLab｜審美工具實測</title>
+<meta name="robots" content="noindex">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0f1114; color: #e8eaed; font: 15px/1.6 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 56px 20px 80px; }
+  h1 { font-size: clamp(30px, 6vw, 52px); line-height: 1.15; margin: 0 0 12px; letter-spacing: -.01em; }
+  .lead { color: #a3a9b2; max-width: 46em; margin: 0 0 28px; }
+  .tally { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 36px; }
+  .tally span { padding: 6px 14px; border-radius: 999px; border: 1px solid #2c3037; font-size: 13px; }
+  .tally b { font-size: 17px; margin-right: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .card { background: #171a1f; border: 1px solid #272b32; border-radius: 14px; padding: 18px; border-top: 3px solid var(--c); display: flex; flex-direction: column; }
+  .up { --c: #3ecf8e; } .style { --c: #6ea8fe; } .flat { --c: #6b7280; } .down { --c: #f0736a; }
+  .tally .up, .tally .style, .tally .flat, .tally .down { border-color: var(--c); }
+  .card header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; color: #8b919b; }
+  .verdict { color: var(--c); font-weight: 600; text-align: right; }
+  h2 { font-size: 20px; margin: 6px 0 8px; line-height: 1.3; }
+  h2 a { color: inherit; text-decoration-color: #4a4f58; text-underline-offset: 3px; }
+  ul { margin: 0 0 14px; padding-left: 18px; color: #b6bcc5; font-size: 13.5px; flex: 1; }
+  .rounds { display: grid; gap: 8px; }
+  .round { display: block; padding: 10px 12px; border-radius: 10px; background: #20242a; border: 1px solid #2f343c; color: inherit; text-decoration: none; }
+  .round:hover, .round:focus-visible { border-color: var(--c); outline: none; }
+  .r-top { display: flex; justify-content: space-between; gap: 8px; }
+  .score { font-variant-numeric: tabular-nums; color: #c9ced6; }
+  .score i { font-style: normal; margin-left: 8px; color: #8b919b; }
+  .score i.pos { color: #3ecf8e; } .score i.neg { color: #f0736a; }
+  .r-brand, .r-dir { display: block; font-size: 12.5px; color: #8b919b; }
+  footer { margin-top: 40px; color: #6b7280; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>那些說能讓 AI 做出好看網站的工具，<br>真的有用嗎</h1>
+  <p class="lead">每天拿一個工具來測：做兩個風格差很多的網站當原版，各套一次工具，再請沒看過過程的 AI 盲評。點進去可以切換原版和套完工具的版本，自己看差在哪。分數是「原版 → 套完工具」，滿分 30（提供風格選擇的工具滿分 25）。</p>
+  <div class="tally">
+    <span class="up"><b>1</b>有效提升</span>
+    <span class="style"><b>2</b>只是換風格</span>
+    <span class="flat"><b>3</b>沒差</span>
+    <span class="down"><b>0</b>變差</span>
+  </div>
+  <div class="grid">
+<article class="card flat">
+      <header><time>2026-12-17</time><span class="verdict">沒差（兩輪）</span></header>
+      <h2>unslop-ui</h2>
+      <ul><li>頁面做完後再清理，先刪字，少改寫</li><li>拿掉標題上方的小標籤、沒有意義的編號、徽章、圓點和箭頭</li><li>刪掉重複標題或教人怎麼看的說明文字</li></ul>
+      <div class="rounds"><a class="round" href="d/2026-12-17-unslop/">
+        <span class="r-top"><b>第 1 輪</b><span class="score">26 → 24<i class="neg">-2</i></span></span>
+        <span class="r-brand">題目 C</span>
+        
+      </a><a class="round" href="d/2026-12-17-unslop-2/">
+        <span class="r-top"><b>第 2 輪</b><span class="score">22 → 23<i class="pos">+1</i></span></span>
+        <span class="r-brand">題目 C</span>
+        
+      </a></div>
+    </article>
+<article class="card style">
+      <header><time>2026-12-17</time><span class="verdict">只是換風格</span></header>
+      <h2>UI/UX Pro Max</h2>
+      <ul><li>先查資料表，依行業決定版型、風格、配色和字型（共 194 種產品）</li><li>咖啡店的建議是棕色加奶油色、大色塊、主視覺優先</li><li>無障礙：文字對比 4.5:1、看得見的焦點框、可用鍵盤跳到主要內容</li></ul>
+      <div class="rounds"><a class="round" href="d/2026-12-17/">
+        <span class="r-top"><b>比較頁</b><span class="score">24 → 24<i class="">0</i></span></span>
+        <span class="r-brand">題目 B</span>
+        
+      </a></div>
+    </article>
+<article class="card up">
+      <header><time>2026-12-16</time><span class="verdict">收進風格庫（四題只測了兩題）</span></header>
+      <h2>Awesome DESIGN.md（Notion）</h2>
+      <ul><li>這是選擇類工具：提供風格讓人挑，不評辨識度，分數滿分 25</li><li>把知名品牌網站的顏色、字級、圓角、間距整理成一份規範檔，AI 照著做</li><li>Notion 這份：深藍首屏、置中大標、紫色主按鈕，產品畫面壓在首屏下緣</li></ul>
+      <div class="rounds"><a class="round" href="d/2026-12-16-designmd/">
+        <span class="r-top"><b>比較頁</b><span class="score">22 → 20<i class="neg">-2</i></span></span>
+        <span class="r-brand">題目 A</span>
+        
+      </a></div>
+    </article>
+<article class="card flat">
+      <header><time>2026-12-16</time><span class="verdict">沒差</span></header>
+      <h2>Impeccable critique（複測）</h2>
+      <ul><li>先判斷這一頁是為這個產品做的，還是換個產品也能用</li><li>用 Nielsen 十項可用性原則各打 0～4 分，每一項寫出要修哪幾條才能加分</li><li>每個缺點獨立編號，標 P0～P3 嚴重度、位置和修法</li></ul>
+      <div class="rounds"><a class="round" href="d/2026-12-16/">
+        <span class="r-top"><b>比較頁</b><span class="score">26 → 27<i class="pos">+1</i></span></span>
+        <span class="r-brand">題目 C</span>
+        
+      </a></div>
+    </article>
+<article class="card flat">
+      <header><time>2026-12-15</time><span class="verdict">有效提升（12/16 複測沒有重現）</span></header>
+      <h2>Impeccable critique</h2>
+      <ul><li>先判斷這一頁是為這個產品做的，還是換個產品也能用</li><li>用 Nielsen 十項可用性原則各打 0～4 分，每一項寫出要修哪幾條才能加分</li><li>每個缺點獨立編號（F1、F2…），標 P0～P3 嚴重度、位置和修法</li></ul>
+      <div class="rounds"><a class="round" href="d/2026-12-15-critique/">
+        <span class="r-top"><b>比較頁</b><span class="score">23 → 27<i class="pos">+4</i></span></span>
+        <span class="r-brand">題目 B</span>
+        
+      </a></div>
+    </article>
+<article class="card style">
+      <header><time>2026-12-15</time><span class="verdict">只是換風格</span></header>
+      <h2>Impeccable</h2>
+      <ul><li>動手前先定一個跟品牌有關的「視覺世界」，全頁照它做</li><li>禁用常見 AI 版型：標題上方小標籤、01/02/03 編號、同尺寸圖示卡三欄、整排大數字</li><li>不用漸層字、硬邊位移陰影、裝飾用的毛玻璃</li></ul>
+      <div class="rounds"><a class="round" href="d/2026-12-15/">
+        <span class="r-top"><b>比較頁</b><span class="score">22 → 23<i class="pos">+1</i></span></span>
+        <span class="r-brand">題目 A</span>
+        
+      </a></div>
+    </article>
+  </div>
+  <footer>共 6 次實測、7 個比較頁。頁面裡的品牌、人名、數字都是為了測試虛構的。</footer>
+</div>
+</body>
+</html>

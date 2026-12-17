@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>比較</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #2a2c30; font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; }
+  .stage { position: fixed; inset: 0; }
+  iframe { position: absolute; top: 0; left: 50%; transform: translateX(-50%); border: 0; height: 100%; width: 100%; background: #fff; visibility: hidden; }
+  iframe.on { visibility: visible; }
+  body.mobile iframe { width: 390px; box-shadow: 0 0 0 1px #000, 0 12px 40px rgba(0,0,0,.5); }
+  .secs { padding: 0 12px 10px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .secs button { padding: 2px 8px; font-size: 12px; border-radius: 999px; }
+  .secs button[aria-current="true"] { background: #2f6fed; border-color: #2f6fed; color: #fff; }
+  .secs:empty { display: none; }
+
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; z-index: 10; width: 340px; max-height: calc(100vh - 32px);
+    display: flex; flex-direction: column;
+    background: #16181c; color: #e8eaed; border: 1px solid #3a3d44; border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.45); font-size: 13px; line-height: 1.55;
+  }
+  .panel.min .body { display: none; }
+  .head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+  .title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title small { display: block; font-weight: 400; color: #9aa0a8; font-size: 11px; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 1px solid #3a3d44; background: #22252b; border-radius: 7px; padding: 5px 10px; }
+  button:hover { background: #2c3038; }
+  button:focus-visible { outline: 2px solid #7fb0ff; outline-offset: 1px; }
+  .seg { display: flex; }
+  .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 7px 0 0 7px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 7px 7px 0; }
+  .seg button[aria-pressed="true"] { background: #e8eaed; color: #16181c; border-color: #e8eaed; font-weight: 600; }
+  .switch { padding: 0 12px 10px; display: flex; gap: 8px; align-items: center; }
+  .switch .seg.main { flex: 1; }
+  .switch .seg.main button { flex: 1; padding: 8px 10px; font-size: 14px; }
+  .body { overflow: auto; padding: 0 12px 12px; border-top: 1px solid #2a2d33; }
+  h3 { margin: 12px 0 6px; font-size: 11px; font-weight: 600; color: #9aa0a8; letter-spacing: .04em; }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin: 3px 0; }
+  .verdict { margin-top: 12px; padding: 8px 10px; background: #22252b; border-radius: 8px; }
+  .verdict b { color: #ffd66b; }
+  .rate { display: grid; grid-template-columns: 44px 1fr; gap: 6px 8px; align-items: center; }
+  .stars { display: flex; gap: 4px; }
+  .stars button { width: 34px; padding: 4px 0; text-align: center; font-variant-numeric: tabular-nums; }
+  .stars button[aria-pressed="true"] { background: #ffd66b; color: #16181c; border-color: #ffd66b; font-weight: 700; }
+  textarea { width: 100%; margin-top: 8px; min-height: 52px; resize: vertical; font: inherit; color: inherit; background: #0f1114; border: 1px solid #3a3d44; border-radius: 7px; padding: 6px 8px; }
+  .copyrow { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .copyrow button { background: #2f6fed; border-color: #2f6fed; color: #fff; font-weight: 600; }
+  .copyrow span { color: #9aa0a8; font-size: 11px; }
+  kbd { font: inherit; font-size: 11px; border: 1px solid #3a3d44; border-radius: 4px; padding: 0 4px; color: #9aa0a8; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <iframe id="f-a" title="原本"></iframe>
+  <iframe id="f-b" title="新版"></iframe>
+</div>
+
+<aside class="panel min" id="panel" aria-label="開發者面板">
+  <div class="head">
+    <div class="title"><span id="t-tool"></span><small id="t-sub"></small></div>
+    <button id="btn-min" title="收合／展開">重點與評分</button>
+  </div>
+  <div class="switch">
+    <div class="seg main" role="group" aria-label="版本">
+      <button id="btn-a" aria-pressed="true">原本 <kbd>1</kbd></button>
+      <button id="btn-b" aria-pressed="false">新版 <kbd>2</kbd></button>
+    </div>
+    <div class="seg" role="group" aria-label="寬度">
+      <button id="btn-desk" aria-pressed="true">桌機</button>
+      <button id="btn-mob" aria-pressed="false">手機</button>
+    </div>
+  </div>
+  <div class="secs" id="secs" aria-label="跳到區塊"></div>
+  <div class="body">
+    <h3>這個工具主張的優化重點</h3>
+    <ul id="l-points"></ul>
+    <h3>新版實際改了什麼</h3>
+    <ul id="l-changes"></ul>
+    <div class="verdict" id="verdict"></div>
+    <h3>你的評分（1～5）</h3>
+    <div class="rate">
+      <span>原本</span><div class="stars" data-k="a"></div>
+      <span>新版</span><div class="stars" data-k="b"></div>
+    </div>
+    <textarea id="note" placeholder="想補充的（可不填）"></textarea>
+    <div class="copyrow">
+      <button id="btn-copy">複製評分</button>
+      <span id="copy-hint">貼到回報的「主人補充」</span>
+    </div>
+    <textarea id="out" readonly hidden></textarea>
+  </div>
+</aside>
+
+<script>
+/** @typedef {{date:string, tool:string, topic:string, verdict:string, scoreA:number, scoreB:number, noise:number, htmlA:string, htmlB:string, anchors:{id:string, name:string, text:string}[], points:string[], changes:string[]}} CompareData */
+/** @type {CompareData} */
+const DATA = {"a":"對照/index.html","b":"實驗/index.html","anchors":[{"id":"hero","name":"首屏"},{"id":"features","name":"特色"},{"id":"stats","name":"數字"},{"id":"quote","name":"見證"},{"id":"pricing","name":"價格"},{"id":"cta","name":"結尾"}],"date":"2026-12-17","tool":"unslop-ui（第一輪）","topic":"C","verdict":"沒差（兩輪）","scoreA":26,"scoreB":24,"noise":3,"points":["頁面做完後再清理，先刪字，少改寫","拿掉標題上方的小標籤、沒有意義的編號、徽章、圓點和箭頭","刪掉重複標題或教人怎麼看的說明文字","視覺清理：拿掉漸層和光暈，間距收到固定級距","標題不要都用最粗的字，動畫只留必要的","無法查證的數字和見證不刪，列出來請業主確認"],"changes":["這裡的「原本」是同一份原稿、不用工具多檢查一輪的版本","「給轉職者的六週前端面試課」從大標上方移到下方","區塊標題、課表、見證的字變細一級，比較好讀，圓胖的個性稍弱","17 處零碎間距收到固定級距，動畫縮短","新版沒修到：履歷卡底部像被切掉、紅線像刪除線、手機版見證斷成三行","原本那版另外加了價格旁的報名按鈕，並放大見證"],"htmlA":"\u003c!DOCTYPE html>\n\u003chtml lang=\"zh-Hant\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\u003ctitle>前端面試衝刺班｜六週，把面試題練到會講\u003c/title>\n\u003cmeta name=\"description\" content=\"給轉職者的六週前端面試課。每週兩次模擬面試，講師是現役面試官。\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n\u003clink href=\"https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;500;700;900&display=swap\" rel=\"stylesheet\">\n\u003cstyle>\n:root{\n  --y:#FFDD2D; --ink:#17191C; --paper:#F3F4F1; --white:#fff;\n  --ink-2:#4A4E55; --on-ink:#C9CCD1; --pen:#D8341F;\n  --pad:clamp(20px,5vw,80px); --max:1280px;\n}\n*{box-sizing:border-box;margin:0}\nhtml{scroll-behavior:smooth;-webkit-text-size-adjust:100%}\nbody{font-family:\"Chiron GoRound TC\",\"PingFang TC\",\"Noto Sans TC\",\"Microsoft JhengHei\",sans-serif;\n  color:var(--ink);background:var(--paper);line-height:1.7;font-size:17px;overflow-wrap:anywhere}\nh1,h2,h3{font-weight:900;line-height:1.2;text-wrap:balance}\n.w{max-width:var(--max);margin-inline:auto;padding-inline:var(--pad)}\n.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}\n.nb{white-space:nowrap}\na{color:inherit}\n:focus-visible{outline:3px solid var(--ink);outline-offset:4px}\n\n.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:12px 30px;border-radius:28px;\n  font-weight:700;font-size:18px;text-decoration:none;white-space:nowrap;transition:background-color .15s,color .15s}\n.btn.solid{background:var(--ink);color:var(--y)}\n.btn.solid:hover{background:#34383E}\n.btn.line{box-shadow:inset 0 0 0 2px var(--ink)}\n.btn.line:hover{background:var(--ink);color:var(--y)}\n.btn:active{transform:translateY(1px)}\n\n/* 主視覺 */\n.hero{background:var(--y)}\n.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:24px;font-weight:700}\n.top a{text-underline-offset:5px;text-decoration-thickness:2px;padding-block:8px}\n.hero .grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(40px,5vw,80px);align-items:center;\n  padding-block:clamp(28px,5vh,64px) clamp(64px,9vh,104px)}\nh1{font-size:clamp(50px,7.7vw,112px);line-height:1.16;letter-spacing:-.02em}\nh1 span{display:block;white-space:nowrap}\nh1 .say{display:inline-block;position:relative;background:var(--ink);color:var(--y);border-radius:.3em;padding:0 .2em .04em;margin-left:.08em}\nh1 .say::after{content:\"\";position:absolute;right:.34em;top:calc(100% - 1px);width:.34em;height:.26em;background:var(--ink);clip-path:polygon(0 0,100% 0,100% 100%)}\n.for{font-weight:700;font-size:18px;margin-bottom:18px}\n.sub{font-size:clamp(18px,1.6vw,22px);font-weight:500;margin-top:clamp(36px,4vw,52px);line-height:1.6}\n.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}\n\n/* 同一題，六週的回答 */\n.talk{display:flex;flex-direction:column;gap:22px}\n.b{position:relative;border-radius:28px;padding:22px 26px}\n.b::after{content:\"\";position:absolute;top:calc(100% - 1px);width:26px;height:20px;background:inherit}\n.ask{background:var(--white);align-self:flex-start;font-weight:700;font-size:20px}\n.ask::after{left:30px;clip-path:polygon(0 0,100% 0,0 100%)}\n.ans{background:var(--ink);color:var(--white);padding:28px 30px 26px}\n.ans::after{right:34px;clip-path:polygon(0 0,100% 0,100% 100%)}\n.stack{display:grid}\n.stack p{grid-area:1/1;font-size:clamp(18px,1.55vw,21px);line-height:1.75;font-weight:500;text-wrap:pretty;visibility:hidden}\n.stack p.on{visibility:visible;animation:say .3s ease-out}\n@keyframes say{from{opacity:.4}}\n.stack i{font-style:normal;color:#8F949C}\n.wave{display:block;width:100%;height:56px;margin-top:20px;fill:var(--y)}\n.wave rect{transform-box:fill-box;transform-origin:center;transition:transform .5s cubic-bezier(.2,.8,.2,1)}\n.weeks{border:0;padding:0;margin-top:10px;min-width:0}\n.weeks legend{font-weight:700;padding:0;margin-bottom:10px}\n.seg{display:grid;grid-template-columns:repeat(6,1fr);border-radius:26px;box-shadow:inset 0 0 0 2px var(--ink);overflow:hidden}\n.seg label{position:relative;display:grid;place-items:center;height:52px;font-weight:700;font-size:18px;cursor:pointer}\n.seg label+label{border-left:2px solid var(--ink)}\n.seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}\n.seg label:hover{background:rgba(23,25,28,.1)}\n.seg label:has(:checked){background:var(--ink);color:var(--y)}\n.seg label:has(:focus-visible){outline:3px solid var(--white);outline-offset:-6px;border-radius:22px}\n\n/* 特色 */\n.features{padding-block:clamp(80px,10vw,144px)}\n.fgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:clamp(48px,7vw,112px)}\n.fgrid h3{font-size:clamp(28px,3vw,42px)}\n.bank{grid-row:span 2;display:flex;flex-direction:column}\n.bank h3{font-size:clamp(34px,4.6vw,64px)}\n.bank h3 b{display:block;font-size:2.5em;line-height:1;letter-spacing:-.04em;font-weight:900;margin-top:.12em}\n.bank h3 small{font-size:.36em;letter-spacing:0}\n.dots{width:100%;height:auto;margin-top:auto;padding-top:clamp(28px,3vw,44px);display:block}\n.side{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-content:start}\n.side+.side{border-top:2px solid var(--ink);margin-top:48px;padding-top:48px}\n.side svg{width:100%;max-width:440px;height:auto;display:block}\n\n/* 大綱與數字 */\n.stats{background:var(--ink);color:var(--white);padding-block:clamp(80px,9vw,128px)}\n.stats h2{font-size:clamp(32px,4vw,56px)}\n.plan{list-style:none;padding:0;margin-top:clamp(32px,4vw,56px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}\n.plan li{border-radius:24px;padding:22px 24px 26px;min-height:230px;display:flex;flex-direction:column;justify-content:space-between;gap:28px;background:#2B2F35}\n.plan .two{grid-column:span 2}\n.plan .last{background:var(--y);color:var(--ink)}\n.plan span{font-weight:500;color:var(--on-ink)}\n.plan .last span{color:var(--ink)}\n.plan strong{font-size:clamp(21px,2.05vw,29px);font-weight:900;line-height:1.3}\n.nums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);margin-top:clamp(64px,8vw,112px)}\n.nums p{font-size:clamp(18px,1.6vw,22px);font-weight:500;color:var(--on-ink)}\n.nums b{display:block;font-size:clamp(96px,15vw,216px);line-height:1;letter-spacing:-.05em;font-weight:900;color:var(--white);margin-bottom:12px}\n.nums b small{font-size:.55em;letter-spacing:0}\n\n/* 見證 */\n.quote{padding-block:clamp(88px,11vw,160px)}\n.quote p span{display:block}\n.quote blockquote{position:relative;background:var(--white);border-radius:clamp(32px,4vw,56px);padding:clamp(34px,5.5vw,76px) clamp(26px,5.5vw,80px);\n  font-size:clamp(30px,5.2vw,76px);font-weight:900;line-height:1.42}\n.quote blockquote::after{content:\"\";position:absolute;left:clamp(40px,7vw,100px);top:calc(100% - 1px);width:52px;height:40px;background:var(--white);clip-path:polygon(0 0,100% 0,0 100%)}\n.quote p{text-indent:-.5em}\n.quote p span+span,.quote b{text-indent:0}\n.quote mark{background:linear-gradient(var(--y),var(--y)) 0 88%/100% .38em no-repeat;color:inherit}\n.quote figcaption{margin:56px 0 0 clamp(40px,7vw,100px);font-size:20px;font-weight:700}\n\n/* 價格 */\n.pricing{padding-bottom:clamp(88px,11vw,160px)}\n.price{border-top:2px solid var(--ink);padding-top:clamp(36px,4vw,56px);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:32px}\n.price span{display:block;font-weight:900}\n.price b{white-space:nowrap}\n.price .was{font-size:clamp(26px,2.8vw,40px);line-height:1.2;color:var(--ink-2)}\n.price .now{font-size:clamp(26px,2.8vw,40px);line-height:1.1;margin-top:12px}\n.price .now b{font-size:clamp(52px,8.2vw,120px);font-weight:900;letter-spacing:-.03em;margin-left:.08em}\n.price .btn{min-height:64px;border-radius:32px;font-size:20px;margin-bottom:12px}\n\n/* 結尾 */\n.cta{background:var(--y);padding-block:clamp(80px,9vw,128px)}\n.cta .w{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:56px clamp(40px,6vw,96px);align-items:center}\n.cta h2{font-size:clamp(36px,5.2vw,74px)}\n.cta h2 span{display:block}\n.cta .btn{margin-top:36px;min-width:200px;min-height:64px;border-radius:32px;font-size:22px}\n.seats{width:100%;max-width:440px;justify-self:end;height:auto}\n\n@media (max-width:900px){\n  .hero .grid,.fgrid,.cta .w{grid-template-columns:minmax(0,1fr)}\n  h1{font-size:clamp(50px,16.4vw,120px)}\n  .hero .grid{gap:56px;padding-top:24px}\n  .bank{margin-bottom:56px}\n  .side{border-top:2px solid var(--ink);padding-top:40px}\n  .side+.side{margin-top:48px;padding-top:40px}\n  .plan{grid-template-columns:minmax(0,1fr)}\n  .plan li,.plan .two{grid-column:auto;min-height:104px;gap:10px;padding:20px 24px}\n  .plan .two{min-height:172px}\n  .seats{justify-self:start}\n}\n@media (max-width:480px){\n  .b{padding:18px 20px}.ans{padding:24px 22px 22px}\n  .acts .btn{flex:1 1 auto;padding-inline:20px}\n  .price .btn,.cta .btn{width:100%}\n  .price .now b{display:block;margin:4px 0 0}\n  .quote blockquote{font-size:6.6vw}\n}\n@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}\n\u003c/style>\n\u003c/head>\n\u003cbody>\n\n\u003cheader class=\"hero\" data-sec=\"hero\">\n  \u003cdiv class=\"w\">\n    \u003cdiv class=\"top\">\u003cspan>前端面試衝刺班\u003c/span>\u003ca href=\"#outline\">課程大綱\u003c/a>\u003c/div>\n    \u003cdiv class=\"grid\">\n      \u003cdiv>\n        \u003cp class=\"for\">給轉職者的六週前端面試課\u003c/p>\n        \u003ch1 aria-label=\"六週，把面試題練到會講\">\u003cspan>六週，\u003c/span>\u003cspan>把面試題\u003c/span>\u003cspan>練到\u003cspan class=\"say\">會講\u003c/span>\u003c/span>\u003c/h1>\n        \u003cp class=\"sub\">\u003cspan class=\"nb\">每週兩次模擬面試，\u003c/span>\u003cspan class=\"nb\">講師是現役面試官\u003c/span>\u003c/p>\n        \u003cdiv class=\"acts\">\n          \u003ca class=\"btn solid\" href=\"#signup\">報名下一梯\u003c/a>\n          \u003ca class=\"btn line\" id=\"syllabus\" download=\"前端面試衝刺班-課綱.txt\" href=\"#outline\">下載課綱\u003c/a>\n        \u003c/div>\n      \u003c/div>\n\n      \u003cdiv class=\"talk\">\n        \u003cp class=\"b ask\">closure 是什麼？\u003c/p>\n        \u003cdiv class=\"b ans\">\n          \u003cdiv class=\"stack\" id=\"stack\">\n            \u003cp>\u003ci>呃……\u003c/i>closure \u003ci>就是……那個……\u003c/i>函式裡面，還有一個函式？\u003c/p>\n            \u003cp>\u003ci>就是……\u003c/i>裡面的函式，可以用到外面函式的變數。\u003c/p>\n            \u003cp>內層函式會記得外層的變數。外層執行完了，\u003ci>嗯……\u003c/i>也還拿得到。\u003c/p>\n            \u003cp>函式會記住自己被建立時的作用域，所以外層執行完，變數還在。\u003c/p>\n            \u003cp>函式會記住自己被建立時的作用域。像 debounce，就是靠它記住上一次的 timer。\u003c/p>\n            \u003cp class=\"on\">closure 是函式，加上它被建立時的作用域。debounce 靠它記住上一次的 timer；在 React 裡沒留意，effect 也會因此讀到舊的 state。\u003c/p>\n          \u003c/div>\n          \u003csvg class=\"wave\" id=\"wave\" viewBox=\"0 0 480 56\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\u003c/svg>\n        \u003c/div>\n        \u003cfieldset class=\"weeks\">\n          \u003clegend>同一題，第幾週的回答（示意）\u003c/legend>\n          \u003cdiv class=\"seg\" id=\"seg\">\u003c/div>\n        \u003c/fieldset>\n      \u003c/div>\n    \u003c/div>\n  \u003c/div>\n\u003c/header>\n\n\u003cmain>\n\u003csection class=\"features\" data-sec=\"features\">\n  \u003cdiv class=\"w\">\n    \u003ch2 class=\"sr\">課程特色\u003c/h2>\n    \u003cdiv class=\"fgrid\">\n      \u003cdiv class=\"bank\">\n        \u003ch3>真題題庫 \u003cb>200\u003csmall> 題\u003c/small>\u003c/b>\u003c/h3>\n        \u003csvg class=\"dots\" id=\"dots\" viewBox=\"0 0 600 296\" role=\"img\" aria-label=\"200 個小對話框，一個代表一題\">\u003c/svg>\n      \u003c/div>\n      \u003cdiv class=\"side\">\n        \u003ch3>一對一模擬面試\u003c/h3>\n        \u003csvg viewBox=\"0 0 440 170\" aria-hidden=\"true\">\n          \u003cpath d=\"M28 0H212a28 28 0 0 1 28 28V70a28 28 0 0 1-28 28H56L30 120V98H28A28 28 0 0 1 0 70V28A28 28 0 0 1 28 0Z\" fill=\"#fff\"/>\n          \u003cpath d=\"M228 48H412a28 28 0 0 1 28 28v44a28 28 0 0 1-28 28h-2v22l-26-22H228a28 28 0 0 1-28-28V76a28 28 0 0 1 28-28Z\" fill=\"#17191C\"/>\n          \u003ctext x=\"76\" y=\"66\" font-size=\"48\" font-weight=\"900\" fill=\"#17191C\">？\u003c/text>\n          \u003cg fill=\"#FFDD2D\">\u003crect x=\"236\" y=\"88\" width=\"8\" height=\"20\" rx=\"4\"/>\u003crect x=\"254\" y=\"78\" width=\"8\" height=\"40\" rx=\"4\"/>\u003crect x=\"272\" y=\"70\" width=\"8\" height=\"56\" rx=\"4\"/>\u003crect x=\"290\" y=\"82\" width=\"8\" height=\"32\" rx=\"4\"/>\u003crect x=\"308\" y=\"74\" width=\"8\" height=\"48\" rx=\"4\"/>\u003crect x=\"326\" y=\"86\" width=\"8\" height=\"24\" rx=\"4\"/>\u003crect x=\"344\" y=\"72\" width=\"8\" height=\"52\" rx=\"4\"/>\u003crect x=\"362\" y=\"80\" width=\"8\" height=\"36\" rx=\"4\"/>\u003crect x=\"380\" y=\"88\" width=\"8\" height=\"20\" rx=\"4\"/>\u003crect x=\"398\" y=\"92\" width=\"8\" height=\"12\" rx=\"4\"/>\u003c/g>\n        \u003c/svg>\n      \u003c/div>\n      \u003cdiv class=\"side\">\n        \u003ch3>履歷和作品集\u003cspan class=\"nb\">逐份改\u003c/span>\u003c/h3>\n        \u003csvg viewBox=\"0 0 440 200\" aria-hidden=\"true\">\n          \u003cpath d=\"M24 0H296a24 24 0 0 1 24 24V176a24 24 0 0 1-24 24H24a24 24 0 0 1-24-24V24A24 24 0 0 1 24 0Z\" fill=\"#fff\"/>\n          \u003cg fill=\"#17191C\">\u003crect x=\"32\" y=\"34\" width=\"112\" height=\"16\" rx=\"8\"/>\u003c/g>\n          \u003cg fill=\"#C3C7CC\">\u003crect x=\"32\" y=\"76\" width=\"236\" height=\"10\" rx=\"5\"/>\u003crect x=\"32\" y=\"104\" width=\"168\" height=\"10\" rx=\"5\"/>\u003crect x=\"32\" y=\"132\" width=\"212\" height=\"10\" rx=\"5\"/>\u003crect x=\"32\" y=\"160\" width=\"132\" height=\"10\" rx=\"5\"/>\u003c/g>\n          \u003cg fill=\"none\" stroke=\"#D8341F\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n            \u003cpath d=\"M30 124C70 119 130 126 200 121S300 104 346 88\"/>\n            \u003cpath d=\"M30 180C62 184 112 177 170 181\"/>\n            \u003cpath d=\"M356 160l16 16 34-42\"/>\n          \u003c/g>\n          \u003ctext x=\"354\" y=\"92\" font-size=\"26\" font-weight=\"700\" fill=\"#D8341F\">補數字\u003c/text>\n        \u003c/svg>\n      \u003c/div>\n    \u003c/div>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"stats\" data-sec=\"stats\" id=\"outline\">\n  \u003cdiv class=\"w\">\n    \u003ch2>課程大綱\u003c/h2>\n    \u003col class=\"plan\">\n      \u003cli class=\"two\">\u003cspan>第 1～2 週\u003c/span>\u003cstrong>JavaScript 核心\u003c/strong>\u003c/li>\n      \u003cli class=\"two\">\u003cspan>第 3～4 週\u003c/span>\u003cstrong>React 與\u003cspan class=\"nb\" style=\"all:unset;white-space:nowrap\">狀態管理\u003c/span>\u003c/strong>\u003c/li>\n      \u003cli>\u003cspan>第 5 週\u003c/span>\u003cstrong>系統設計\u003c/strong>\u003c/li>\n      \u003cli class=\"last\">\u003cspan>第 6 週\u003c/span>\u003cstrong>模擬面試\u003cbr>與談薪\u003c/strong>\u003c/li>\n    \u003c/ol>\n    \u003cdiv class=\"nums\">\n      \u003cp>\u003cb>312\u003c/b> 位學員\u003c/p>\n      \u003cp>\u003cb>82\u003csmall>%\u003c/small>\u003c/b> 三個月內拿到 offer\u003c/p>\n    \u003c/div>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"quote\" data-sec=\"quote\">\n  \u003cdiv class=\"w\">\n    \u003ch2 class=\"sr\">學員見證\u003c/h2>\n    \u003cfigure>\n      \u003cblockquote>\u003cp>\u003cspan>「模擬面試\u003cb class=\"nb\">被問倒的題，\u003c/b>\u003c/span>\u003cspan>正式面試\u003cb class=\"nb\">\u003cmark>真的出現了。\u003c/mark>」\u003c/b>\u003c/span>\u003c/p>\u003c/blockquote>\n      \u003cfigcaption>— 小安，已轉職\u003c/figcaption>\n    \u003c/figure>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"pricing\" data-sec=\"pricing\">\n  \u003cdiv class=\"w\">\n    \u003ch2 class=\"sr\">價格\u003c/h2>\n    \u003cdiv class=\"price\">\n      \u003cp>\u003cspan class=\"was\">NT$ 18,000，\u003c/span>\u003cspan class=\"now\">早鳥 \u003cb>NT$ 15,000\u003c/b>\u003c/span>\u003c/p>\n      \u003ca class=\"btn solid\" href=\"#signup\">報名下一梯\u003c/a>\n    \u003c/div>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"cta\" data-sec=\"cta\" id=\"signup\">\n  \u003cdiv class=\"w\">\n    \u003cdiv>\n      \u003ch2>\u003cspan>下一梯\u003c/span>\u003cspan class=\"nb\">1 月 12 日開課，\u003c/span>\u003cspan class=\"nb\">剩 9 個名額\u003c/span>\u003c/h2>\n      \u003c!-- 上線前把 href 換成實際的報名表單網址 -->\n      \u003ca class=\"btn solid\" href=\"#signup\">報名\u003c/a>\n    \u003c/div>\n    \u003csvg class=\"seats\" id=\"seats\" viewBox=\"0 0 440 372\" role=\"img\" aria-label=\"9 個空的對話框，代表剩下的 9 個名額\">\u003c/svg>\n  \u003c/div>\n\u003c/section>\n\u003c/main>\n\n\u003cscript>\n/**\n * 對話框外形的路徑，整頁的圖形都用這個形狀。\n * @param {number} x 左上角 x\n * @param {number} y 左上角 y\n * @param {number} w 寬\n * @param {number} h 高（不含尾巴）\n * @param {number} r 圓角\n * @param {number} t 尾巴長度\n * @returns {string} SVG path 的 d\n */\nconst bubble = (x, y, w, h, r, t) =>\n  `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}H${x + r + t}L${x + r} ${y + h + t}V${y + h}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;\n\n// 題庫：20 × 10 = 200 個，一個代表一題\ndocument.getElementById('dots').innerHTML = Array.from({ length: 200 }, (_, i) =>\n  `\u003cpath d=\"${bubble((i % 20) * 30 + 2, Math.floor(i / 20) * 30 + 2, 23, 16, 5, 5)}\" fill=\"#17191C\"/>`).join('');\n\n// 名額：3 × 3 = 9 個空位\ndocument.getElementById('seats').innerHTML = Array.from({ length: 9 }, (_, i) =>\n  `\u003cpath d=\"${bubble((i % 3) * 150 + 3, Math.floor(i / 3) * 126 + 3, 132, 84, 26, 22)}\" fill=\"none\" stroke=\"#17191C\" stroke-width=\"5\" stroke-linejoin=\"round\"/>`).join('');\n\n// 課綱：內容直接取自頁面上的大綱，改大綱時下載檔會跟著變\nconst lines = [...document.querySelectorAll('.plan li')].map((li) =>\n  `${li.children[0].textContent}　${li.children[1].textContent}`);\ndocument.getElementById('syllabus').href = URL.createObjectURL(new Blob(\n  ['﻿' + ['前端面試衝刺班　課程大綱', '', ...lines, '', '每週兩次模擬面試，講師是現役面試官'].join('\\n')],\n  { type: 'text/plain;charset=utf-8' }));\n\n// 同一題的六週回答\nconst answers = [...document.querySelectorAll('#stack p')];\nconst wave = document.getElementById('wave');\nconst seg = document.getElementById('seg');\nconst BARS = 60;\nwave.innerHTML = Array.from({ length: BARS }, (_, i) => `\u003crect x=\"${i * 8 + 1.5}\" y=\"0\" width=\"5\" height=\"56\" rx=\"2.5\"/>`).join('');\nseg.innerHTML = answers.map((_, i) =>\n  `\u003clabel>${i + 1}\u003cinput type=\"radio\" name=\"week\" value=\"${i}\" aria-label=\"第 ${i + 1} 週\">\u003c/label>`).join('');\n\n/**\n * 切到某一週：換回答，聲波的停頓也跟著變少。\n * @param {number} week 0 到 5\n */\nfunction show(week) {\n  answers.forEach((p, i) => p.classList.toggle('on', i === week));\n  seg.querySelectorAll('input')[week].checked = true;\n  const pause = 0.62 * (1 - week / 5);\n  [...wave.children].forEach((bar, i) => {\n    const silent = (Math.sin(i * 0.55) + Math.sin(i * 0.23 + 1) + 2) / 4 \u003c pause;\n    const level = 0.3 + 0.65 * Math.abs(Math.sin(i * 1.3) * Math.cos(i * 0.37));\n    bar.style.transform = `scaleY(${silent ? 0.09 : level})`;\n  });\n}\n\nlet timer;\nlet touched = false;\n\n/** 使用者一碰到週次就停止自動播放，不再搶走控制權。 */\nfunction stop() {\n  touched = true;\n  clearTimeout(timer);\n}\nseg.addEventListener('input', (e) => { stop(); show(Number(e.target.value)); });\nseg.addEventListener('pointerdown', stop);\nseg.addEventListener('focusin', stop);\n\n/**\n * 從某一週播到第 6 週，只播一次；停留時間照回答的字數算。\n * @param {number} week 0 到 5\n */\nfunction play(week) {\n  if (touched) return;\n  show(week);\n  if (week \u003c 5) timer = setTimeout(() => play(week + 1), 1400 + answers[week].textContent.length * 60);\n}\n\nif (matchMedia('(prefers-reduced-motion: reduce)').matches) {\n  show(5);\n} else {\n  // 對話框進到畫面才開始播，手機上捲下來才不會已經播完\n  show(0);\n  const seen = new IntersectionObserver(([entry]) => {\n    if (!entry.isIntersecting) return;\n    seen.disconnect();\n    play(0);\n  }, { threshold: 0.5 });\n  seen.observe(document.querySelector('.ans'));\n}\n\u003c/script>\n\u003c/body>\n\u003c/html>\n","htmlB":"\u003c!DOCTYPE html>\n\u003chtml lang=\"zh-Hant\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\u003ctitle>前端面試衝刺班｜六週，把面試題練到會講\u003c/title>\n\u003cmeta name=\"description\" content=\"給轉職者的六週前端面試課。每週兩次模擬面試，講師是現役面試官。\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n\u003clink href=\"https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;500;600;900&display=swap\" rel=\"stylesheet\">\n\u003cstyle>\n:root{\n  --y:#FFDD2D; --ink:#17191C; --paper:#F3F4F1; --white:#fff;\n  --ink-2:#4A4E55; --on-ink:#C9CCD1; --pen:#D8341F;\n  --pad:clamp(20px,5vw,80px); --max:1280px;\n}\n*{box-sizing:border-box;margin:0}\nhtml{scroll-behavior:smooth;-webkit-text-size-adjust:100%}\nbody{font-family:\"Chiron GoRound TC\",\"PingFang TC\",\"Noto Sans TC\",\"Microsoft JhengHei\",sans-serif;\n  color:var(--ink);background:var(--paper);line-height:1.7;font-size:17px;overflow-wrap:anywhere}\nh1,h2,h3{font-weight:600;line-height:1.2;text-wrap:balance}\n.w{max-width:var(--max);margin-inline:auto;padding-inline:var(--pad)}\n.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}\n.nb{white-space:nowrap}\na{color:inherit}\n:focus-visible{outline:3px solid currentColor;outline-offset:4px}\n\n.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:12px 32px;border-radius:28px;\n  font-weight:600;font-size:18px;text-decoration:none;white-space:nowrap;transition:background-color .15s ease-out,color .15s ease-out}\n.btn.solid{background:var(--ink);color:var(--y)}\n.btn.solid:hover{background:#34383E}\n.btn.line{box-shadow:inset 0 0 0 2px var(--ink)}\n.btn.line:hover{background:var(--ink);color:var(--y)}\n.btn:active{transform:translateY(1px)}\n\n/* 主視覺 */\n.hero{background:var(--y)}\n.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:24px;font-weight:600}\n.top a{text-underline-offset:5px;text-decoration-thickness:2px;padding-block:8px}\n.hero .grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(40px,5vw,80px);align-items:center;\n  padding-block:clamp(28px,5vh,64px) clamp(64px,9vh,104px)}\nh1{font-weight:900;font-size:clamp(50px,7.7vw,112px);line-height:1.16;letter-spacing:-.02em}\nh1 span{display:block;white-space:nowrap}\nh1 .say{display:inline-block;position:relative;background:var(--ink);color:var(--y);border-radius:.3em;padding:0 .2em .04em;margin-left:.08em}\nh1 .say::after{content:\"\";position:absolute;right:.34em;top:calc(100% - 1px);width:.34em;height:.26em;background:var(--ink);clip-path:polygon(0 0,100% 0,100% 100%)}\n.for{font-weight:600;font-size:clamp(18px,1.6vw,22px);line-height:1.6;margin-top:clamp(40px,4vw,48px)}\n.sub{font-size:clamp(18px,1.6vw,22px);font-weight:500;margin-top:4px;line-height:1.6}\n.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}\n\n/* 同一題，六週的回答 */\n.talk{display:flex;flex-direction:column;gap:24px}\n.b{position:relative;border-radius:28px;padding:20px 24px}\n.b::after{content:\"\";position:absolute;top:calc(100% - 1px);width:26px;height:20px;background:inherit}\n.ask{background:var(--white);align-self:flex-start;font-weight:600;font-size:20px}\n.ask::after{left:30px;clip-path:polygon(0 0,100% 0,0 100%)}\n.ans{background:var(--ink);color:var(--white);padding-block:24px}\n.ans::after{right:34px;clip-path:polygon(0 0,100% 0,100% 100%)}\n.stack{display:grid}\n.stack p{grid-area:1/1;font-size:clamp(18px,1.55vw,21px);line-height:1.75;font-weight:500;text-wrap:pretty;visibility:hidden;opacity:0}\n.stack p.on{visibility:visible;opacity:1;transition:opacity .15s ease-out}\n.stack i{font-style:normal;color:#8F949C}\n.wave{display:block;width:100%;height:56px;margin-top:20px;fill:var(--y)}\n.wave rect{transform-box:fill-box;transform-origin:center;transition:transform .15s ease-out}\n.weeks{border:0;padding:0;margin-top:8px;min-width:0}\n.weeks legend{font-weight:600;padding:0;margin-bottom:8px}\n.seg{display:grid;grid-template-columns:repeat(6,1fr);border-radius:26px;box-shadow:inset 0 0 0 2px var(--ink);overflow:hidden}\n.seg label{position:relative;display:grid;place-items:center;height:52px;font-weight:600;font-size:18px;cursor:pointer}\n.seg label+label{border-left:2px solid var(--ink)}\n.seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}\n.seg label:hover{background:rgba(23,25,28,.1)}\n.seg label:has(:checked){background:var(--ink);color:var(--y)}\n.seg label:has(:focus-visible){outline:3px solid var(--white);outline-offset:-6px;border-radius:22px}\n\n/* 特色 */\n.features{padding-block:clamp(80px,10vw,144px)}\n.fgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:clamp(48px,7vw,112px)}\n.fgrid h3{font-size:clamp(28px,3vw,42px)}\n.bank{grid-row:span 2;display:flex;flex-direction:column}\n.bank h3{font-size:clamp(34px,4.6vw,64px)}\n.bank h3 b{display:block;font-size:2.5em;line-height:1;letter-spacing:-.04em;font-weight:900;margin-top:.12em}\n.bank h3 small{font-size:.36em;letter-spacing:0;margin-left:.2em}\n.dots{width:100%;height:auto;margin-top:clamp(28px,3vw,44px);display:block}\n.side{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-content:start}\n.side+.side{border-top:2px solid var(--ink);margin-top:48px;padding-top:48px}\n.side svg{width:100%;max-width:440px;height:auto;display:block}\n\n/* 大綱與數字 */\n.stats{background:var(--ink);color:var(--white);padding-block:clamp(80px,9vw,128px)}\n.stats h2{font-size:clamp(32px,4vw,56px)}\n.plan{list-style:none;padding:0;margin-top:clamp(32px,4vw,56px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}\n.plan li{border-radius:24px;padding:24px;min-height:230px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;background:#2B2F35}\n.plan .two{grid-column:span 2}\n.plan .last{background:var(--y);color:var(--ink)}\n.plan span{font-weight:500;color:var(--on-ink)}\n.plan .last span{color:var(--ink)}\n.plan strong{font-size:clamp(21px,2.05vw,29px);font-weight:600;line-height:1.3}\n.nums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);margin-top:clamp(64px,8vw,112px)}\n.nums p{font-size:clamp(18px,1.6vw,22px);font-weight:500;color:var(--on-ink)}\n.nums b{display:block;font-size:clamp(96px,15vw,216px);line-height:1;letter-spacing:-.05em;font-weight:900;color:var(--white);margin-bottom:12px}\n.nums b small{font-size:.55em;letter-spacing:0}\n\n/* 見證 */\n.quote{padding-block:clamp(88px,11vw,160px)}\n.quote p span{display:block}\n.quote blockquote{position:relative;background:var(--white);border-radius:clamp(32px,4vw,56px);padding:clamp(34px,5.5vw,76px) clamp(26px,5.5vw,80px);\n  font-size:clamp(28px,4.4vw,60px);font-weight:600;line-height:1.42}\n.quote blockquote::after{content:\"\";position:absolute;left:clamp(40px,7vw,100px);top:calc(100% - 1px);width:52px;height:40px;background:var(--white);clip-path:polygon(0 0,100% 0,0 100%)}\n.quote p{text-indent:-.5em}\n.quote p span+span,.quote b{text-indent:0}\n.quote b{font-weight:inherit}\n.quote mark{background:linear-gradient(var(--y),var(--y)) 0 88%/100% .38em no-repeat;color:inherit}\n.quote figcaption{margin:64px 0 0 clamp(40px,7vw,100px);font-size:20px;font-weight:600}\n\n/* 價格 */\n.pricing{padding-bottom:clamp(88px,11vw,160px)}\n.price{border-top:2px solid var(--ink);padding-top:clamp(40px,4vw,56px);display:flex;flex-wrap:wrap;align-items:baseline;gap:16px clamp(32px,4vw,64px);line-height:1.1}\n.price span{white-space:nowrap}\n.price .was{font-size:clamp(28px,3.2vw,46px);font-weight:500;color:var(--ink-2)}\n.price .now{font-size:clamp(20px,3.2vw,46px);font-weight:600}\n.price b{font-size:clamp(52px,8.2vw,120px);font-weight:900;letter-spacing:-.03em}\n\n/* 結尾 */\n.cta{background:var(--y);padding-block:clamp(80px,9vw,128px)}\n.cta .w{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:56px clamp(40px,6vw,96px);align-items:center}\n.cta h2{font-weight:900;font-size:clamp(38px,5.6vw,80px)}\n.cta h2 span{display:block}\n.cta .btn{margin-top:40px;min-width:200px;min-height:64px;border-radius:32px;font-size:22px}\n.seats{width:100%;max-width:440px;justify-self:end;height:auto}\n\n@media (max-width:900px){\n  .hero .grid,.fgrid,.cta .w{grid-template-columns:minmax(0,1fr)}\n  h1{font-size:clamp(50px,16.4vw,120px)}\n  .hero .grid{gap:48px;padding-top:24px}\n  .bank{margin-bottom:48px}\n  .side{border-top:2px solid var(--ink);padding-top:40px}\n  .side+.side{margin-top:48px;padding-top:40px}\n  .plan{grid-template-columns:minmax(0,1fr)}\n  .plan li,.plan .two{grid-column:auto;min-height:104px;gap:8px;padding:20px 24px}\n  .plan .two{min-height:172px}\n  .price{flex-direction:column}\n  .price .now{white-space:normal}.price b{white-space:nowrap}\n  .seats{justify-self:start}\n}\n@media (max-width:480px){\n  .b{padding-inline:20px}\n  .acts .btn{flex:1 1 auto;padding-inline:20px}\n  .cta .btn{width:100%}\n}\n@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}\n\u003c/style>\n\u003c/head>\n\u003cbody>\n\n\u003cheader class=\"hero\" data-sec=\"hero\">\n  \u003cdiv class=\"w\">\n    \u003cdiv class=\"top\">\u003cspan>前端面試衝刺班\u003c/span>\u003ca href=\"#outline\">課程大綱\u003c/a>\u003c/div>\n    \u003cdiv class=\"grid\">\n      \u003cdiv>\n        \u003ch1 aria-label=\"六週，把面試題練到會講\">\u003cspan>六週，\u003c/span>\u003cspan>把面試題\u003c/span>\u003cspan>練到\u003cspan class=\"say\">會講\u003c/span>\u003c/span>\u003c/h1>\n        \u003cp class=\"for\">給轉職者的六週前端面試課\u003c/p>\n        \u003cp class=\"sub\">\u003cspan class=\"nb\">每週兩次模擬面試，\u003c/span>\u003cspan class=\"nb\">講師是現役面試官\u003c/span>\u003c/p>\n        \u003cdiv class=\"acts\">\n          \u003ca class=\"btn solid\" href=\"#signup\">報名下一梯\u003c/a>\n          \u003ca class=\"btn line\" id=\"syllabus\" download=\"前端面試衝刺班-課綱.txt\" href=\"#outline\">下載課綱\u003c/a>\n        \u003c/div>\n      \u003c/div>\n\n      \u003cdiv class=\"talk\">\n        \u003cp class=\"b ask\">closure 是什麼？\u003c/p>\n        \u003cdiv class=\"b ans\">\n          \u003cdiv class=\"stack\" id=\"stack\">\n            \u003cp>\u003ci>呃……\u003c/i>closure \u003ci>就是……那個……\u003c/i>函式裡面，還有一個函式？\u003c/p>\n            \u003cp>\u003ci>就是……\u003c/i>裡面的函式，可以用到外面函式的變數。\u003c/p>\n            \u003cp>內層函式會記得外層的變數。外層執行完了，\u003ci>嗯……\u003c/i>也還拿得到。\u003c/p>\n            \u003cp>函式會記住自己被建立時的作用域，所以外層執行完，變數還在。\u003c/p>\n            \u003cp>函式會記住自己被建立時的作用域。像 debounce，就是靠它記住上一次的 timer。\u003c/p>\n            \u003cp class=\"on\">closure 是函式，加上它被建立時的作用域。debounce 靠它記住上一次的 timer；在 React 裡沒留意，effect 也會因此讀到舊的 state。\u003c/p>\n          \u003c/div>\n          \u003csvg class=\"wave\" id=\"wave\" viewBox=\"0 0 480 56\" preserveAspectRatio=\"none\" aria-hidden=\"true\">\u003c/svg>\n        \u003c/div>\n        \u003cfieldset class=\"weeks\">\n          \u003clegend>同一題，第幾週的回答（示意）\u003c/legend>\n          \u003cdiv class=\"seg\" id=\"seg\">\u003c/div>\n        \u003c/fieldset>\n      \u003c/div>\n    \u003c/div>\n  \u003c/div>\n\u003c/header>\n\n\u003cmain>\n\u003csection class=\"features\" data-sec=\"features\">\n  \u003cdiv class=\"w\">\n    \u003ch2 class=\"sr\">課程特色\u003c/h2>\n    \u003cdiv class=\"fgrid\">\n      \u003cdiv class=\"bank\">\n        \u003ch3>真題題庫 \u003cb>200\u003csmall>題\u003c/small>\u003c/b>\u003c/h3>\n        \u003csvg class=\"dots\" id=\"dots\" viewBox=\"0 0 600 296\" role=\"img\" aria-label=\"200 個小對話框，一個代表一題\">\u003c/svg>\n      \u003c/div>\n      \u003cdiv class=\"side\">\n        \u003ch3>一對一模擬面試\u003c/h3>\n        \u003csvg viewBox=\"0 0 440 170\" aria-hidden=\"true\">\n          \u003cpath d=\"M28 0H212a28 28 0 0 1 28 28V70a28 28 0 0 1-28 28H56L30 120V98H28A28 28 0 0 1 0 70V28A28 28 0 0 1 28 0Z\" fill=\"#fff\"/>\n          \u003cpath d=\"M228 48H412a28 28 0 0 1 28 28v44a28 28 0 0 1-28 28h-2v22l-26-22H228a28 28 0 0 1-28-28V76a28 28 0 0 1 28-28Z\" fill=\"#17191C\"/>\n          \u003ctext x=\"76\" y=\"66\" font-size=\"48\" font-weight=\"900\" fill=\"#17191C\">？\u003c/text>\n          \u003cg fill=\"#FFDD2D\">\u003crect x=\"236\" y=\"88\" width=\"8\" height=\"20\" rx=\"4\"/>\u003crect x=\"254\" y=\"78\" width=\"8\" height=\"40\" rx=\"4\"/>\u003crect x=\"272\" y=\"70\" width=\"8\" height=\"56\" rx=\"4\"/>\u003crect x=\"290\" y=\"82\" width=\"8\" height=\"32\" rx=\"4\"/>\u003crect x=\"308\" y=\"74\" width=\"8\" height=\"48\" rx=\"4\"/>\u003crect x=\"326\" y=\"86\" width=\"8\" height=\"24\" rx=\"4\"/>\u003crect x=\"344\" y=\"72\" width=\"8\" height=\"52\" rx=\"4\"/>\u003crect x=\"362\" y=\"80\" width=\"8\" height=\"36\" rx=\"4\"/>\u003crect x=\"380\" y=\"88\" width=\"8\" height=\"20\" rx=\"4\"/>\u003crect x=\"398\" y=\"92\" width=\"8\" height=\"12\" rx=\"4\"/>\u003c/g>\n        \u003c/svg>\n      \u003c/div>\n      \u003cdiv class=\"side\">\n        \u003ch3>履歷和作品集\u003cspan class=\"nb\">逐份改\u003c/span>\u003c/h3>\n        \u003csvg viewBox=\"0 0 440 200\" aria-hidden=\"true\">\n          \u003cpath d=\"M0 24A24 24 0 0 1 24 0H296a24 24 0 0 1 24 24V200H0Z\" fill=\"#fff\"/>\n          \u003cg fill=\"#17191C\">\u003crect x=\"32\" y=\"34\" width=\"112\" height=\"16\" rx=\"8\"/>\u003c/g>\n          \u003cg fill=\"#C3C7CC\">\u003crect x=\"32\" y=\"76\" width=\"236\" height=\"10\" rx=\"5\"/>\u003crect x=\"32\" y=\"104\" width=\"168\" height=\"10\" rx=\"5\"/>\u003crect x=\"32\" y=\"132\" width=\"212\" height=\"10\" rx=\"5\"/>\u003crect x=\"32\" y=\"160\" width=\"132\" height=\"10\" rx=\"5\"/>\u003c/g>\n          \u003cg fill=\"none\" stroke=\"#D8341F\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n            \u003cpath d=\"M28 110C70 104 140 114 206 107S300 96 346 84\"/>\n            \u003cpath d=\"M28 178C62 184 112 176 170 181\"/>\n            \u003cpath d=\"M356 160l16 16 34-42\"/>\n          \u003c/g>\n          \u003ctext x=\"354\" y=\"92\" font-size=\"26\" font-weight=\"600\" fill=\"#D8341F\">寫數字\u003c/text>\n        \u003c/svg>\n      \u003c/div>\n    \u003c/div>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"stats\" data-sec=\"stats\" id=\"outline\">\n  \u003cdiv class=\"w\">\n    \u003ch2>課程大綱\u003c/h2>\n    \u003col class=\"plan\">\n      \u003cli class=\"two\">\u003cspan>第 1～2 週\u003c/span>\u003cstrong>JavaScript 核心\u003c/strong>\u003c/li>\n      \u003cli class=\"two\">\u003cspan>第 3～4 週\u003c/span>\u003cstrong>React 與\u003cspan class=\"nb\" style=\"all:unset;white-space:nowrap\">狀態管理\u003c/span>\u003c/strong>\u003c/li>\n      \u003cli>\u003cspan>第 5 週\u003c/span>\u003cstrong>系統設計\u003c/strong>\u003c/li>\n      \u003cli class=\"last\">\u003cspan>第 6 週\u003c/span>\u003cstrong>模擬面試\u003cbr>與談薪\u003c/strong>\u003c/li>\n    \u003c/ol>\n    \u003cdiv class=\"nums\">\n      \u003cp>\u003cb>312\u003c/b>位學員\u003c/p>\n      \u003cp>\u003cb>82\u003csmall>%\u003c/small>\u003c/b>三個月內拿到 offer\u003c/p>\n    \u003c/div>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"quote\" data-sec=\"quote\">\n  \u003cdiv class=\"w\">\n    \u003ch2 class=\"sr\">學員見證\u003c/h2>\n    \u003cfigure>\n      \u003cblockquote>\u003cp>\u003cspan>「模擬面試\u003cb class=\"nb\">被問倒的題，\u003c/b>\u003c/span>\u003cspan>正式面試\u003cb class=\"nb\">\u003cmark>真的出現了。\u003c/mark>」\u003c/b>\u003c/span>\u003c/p>\u003c/blockquote>\n      \u003cfigcaption>— 小安，已轉職\u003c/figcaption>\n    \u003c/figure>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"pricing\" data-sec=\"pricing\">\n  \u003cdiv class=\"w\">\n    \u003ch2 class=\"sr\">價格\u003c/h2>\n    \u003cp class=\"price\">\u003cspan class=\"was\">NT$ 18,000，\u003c/span>\u003cspan class=\"now\">早鳥 \u003cb>NT$ 15,000\u003c/b>\u003c/span>\u003c/p>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"cta\" data-sec=\"cta\" id=\"signup\">\n  \u003cdiv class=\"w\">\n    \u003cdiv>\n      \u003ch2>\u003cspan>下一梯\u003c/span>\u003cspan class=\"nb\">1 月 12 日開課，\u003c/span>\u003cspan class=\"nb\">剩 9 個名額\u003c/span>\u003c/h2>\n      \u003c!-- 上線前把 href 換成實際的報名表單網址 -->\n      \u003ca class=\"btn solid\" href=\"#signup\">報名\u003c/a>\n    \u003c/div>\n    \u003csvg class=\"seats\" id=\"seats\" viewBox=\"0 0 440 372\" role=\"img\" aria-label=\"9 個空的對話框，代表剩下的 9 個名額\">\u003c/svg>\n  \u003c/div>\n\u003c/section>\n\u003c/main>\n\n\u003cscript>\n/**\n * 對話框外形的路徑，整頁的圖形都用這個形狀。\n * @param {number} x 左上角 x\n * @param {number} y 左上角 y\n * @param {number} w 寬\n * @param {number} h 高（不含尾巴）\n * @param {number} r 圓角\n * @param {number} t 尾巴長度\n * @returns {string} SVG path 的 d\n */\nconst bubble = (x, y, w, h, r, t) =>\n  `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}H${x + r + t}L${x + r} ${y + h + t}V${y + h}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;\n\n// 題庫：20 × 10 = 200 個，一個代表一題\ndocument.getElementById('dots').innerHTML = Array.from({ length: 200 }, (_, i) =>\n  `\u003cpath d=\"${bubble((i % 20) * 30 + 2, Math.floor(i / 20) * 30 + 2, 23, 16, 5, 5)}\" fill=\"#17191C\"/>`).join('');\n\n// 名額：3 × 3 = 9 個空位\ndocument.getElementById('seats').innerHTML = Array.from({ length: 9 }, (_, i) =>\n  `\u003cpath d=\"${bubble((i % 3) * 150 + 3, Math.floor(i / 3) * 126 + 3, 132, 84, 26, 22)}\" fill=\"none\" stroke=\"#17191C\" stroke-width=\"5\" stroke-linejoin=\"round\"/>`).join('');\n\n// 課綱：內容直接取自頁面上的大綱，改大綱時下載檔會跟著變\nconst lines = [...document.querySelectorAll('.plan li')].map((li) =>\n  `${li.children[0].textContent}　${li.children[1].textContent}`);\ndocument.getElementById('syllabus').href = URL.createObjectURL(new Blob(\n  ['﻿' + ['前端面試衝刺班　課程大綱', '', ...lines, '', '每週兩次模擬面試，講師是現役面試官'].join('\\n')],\n  { type: 'text/plain;charset=utf-8' }));\n\n// 同一題的六週回答\nconst answers = [...document.querySelectorAll('#stack p')];\nconst wave = document.getElementById('wave');\nconst seg = document.getElementById('seg');\nconst BARS = 60;\nwave.innerHTML = Array.from({ length: BARS }, (_, i) => `\u003crect x=\"${i * 8 + 1.5}\" y=\"0\" width=\"5\" height=\"56\" rx=\"2.5\"/>`).join('');\nseg.innerHTML = answers.map((_, i) =>\n  `\u003clabel>${i + 1}\u003cinput type=\"radio\" name=\"week\" value=\"${i}\" aria-label=\"第 ${i + 1} 週\">\u003c/label>`).join('');\n\n/**\n * 切到某一週：換回答，聲波的停頓也跟著變少。\n * @param {number} week 0 到 5\n */\nfunction show(week) {\n  answers.forEach((p, i) => p.classList.toggle('on', i === week));\n  seg.querySelectorAll('input')[week].checked = true;\n  const pause = 0.62 * (1 - week / 5);\n  [...wave.children].forEach((bar, i) => {\n    const silent = (Math.sin(i * 0.55) + Math.sin(i * 0.23 + 1) + 2) / 4 \u003c pause;\n    const level = 0.3 + 0.65 * Math.abs(Math.sin(i * 1.3) * Math.cos(i * 0.37));\n    bar.style.transform = `scaleY(${silent ? 0.09 : level})`;\n  });\n}\n\nlet timer;\nseg.addEventListener('input', (e) => { clearInterval(timer); show(Number(e.target.value)); });\nseg.addEventListener('pointerdown', () => clearInterval(timer));\n\nif (matchMedia('(prefers-reduced-motion: reduce)').matches) {\n  show(5);\n} else {\n  // 載入後從第 1 週播到第 6 週，只播一次\n  let week = 0;\n  show(0);\n  timer = setInterval(() => { show(++week); if (week === 5) clearInterval(timer); }, 2400);\n}\n\u003c/script>\n\u003c/body>\n\u003c/html>\n"};
+
+const $ = (id) => document.getElementById(id);
+const KEY = `taste-lab:${DATA.date}:${DATA.tool}`;
+/** @type {{a:number, b:number, note:string}} */
+const state = Object.assign({ a: 0, b: 0, note: '' }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+
+/** 把目前評分存進 localStorage。 */
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+/** @type {'a'|'b'} */
+let current = 'a';
+
+/**
+ * 去掉空白，比對文案用。
+ * @param {string} t
+ * @returns {string}
+ */
+const norm = (t) => t.replace(/\s+/g, '');
+
+/**
+ * 在某一版裡找出各區塊的元素。先找 data-sec，找不到就用題目的固定文案去找，
+ * 再往上爬到佔滿整列的那一層。
+ * @param {'a'|'b'} v
+ * @returns {{id:string, name:string, el:Element}[]}
+ */
+function sections(v) {
+  const doc = $('f-' + v).contentDocument;
+  if (!doc || !doc.body) return [];
+  const out = [];
+  for (const a of DATA.anchors) {
+    let el = doc.querySelector(`[data-sec="${a.id}"]`);
+    if (!el && a.text) {
+      const needle = norm(a.text);
+      let best = null;
+      for (const e of doc.body.querySelectorAll('*')) {
+        if (e.tagName === 'SCRIPT' || e.tagName === 'STYLE' || e.closest('nav')) continue;
+        if (norm(e.textContent).includes(needle)) best = e;
+      }
+      el = best;
+      while (el && el.parentElement && el.parentElement !== doc.body && el.parentElement.tagName !== 'MAIN'
+        && !['SECTION', 'HEADER', 'FOOTER'].includes(el.tagName)) el = el.parentElement;
+    }
+    if (el && !out.some((o) => o.el === el)) out.push({ id: a.id, name: a.name, el });
+  }
+  return out;
+}
+
+/**
+ * 元素頂端在整頁裡的位置。
+ * @param {'a'|'b'} v
+ * @param {Element} el
+ * @returns {number}
+ */
+function topOf(v, el) {
+  return el.getBoundingClientRect().top + $('f-' + v).contentWindow.scrollY;
+}
+
+/**
+ * 目前這一版捲到哪個區塊、在區塊裡的幾成。
+ * @param {'a'|'b'} v
+ * @returns {{id:string, frac:number}|null}
+ */
+function whereAmI(v) {
+  const win = $('f-' + v).contentWindow;
+  const secs = sections(v);
+  if (!secs.length) return null;
+  const y = win.scrollY + 1;
+  let hit = secs[0];
+  for (const s of secs) if (topOf(v, s.el) <= y) hit = s;
+  const top = topOf(v, hit.el), h = Math.max(1, hit.el.getBoundingClientRect().height);
+  return { id: hit.id, frac: Math.max(0, Math.min(1, (win.scrollY - top) / h)) };
+}
+
+/**
+ * 把某一版捲到指定區塊的指定位置。
+ * @param {'a'|'b'} v
+ * @param {string} id
+ * @param {number} frac 0～1
+ */
+function goTo(v, id, frac) {
+  const s = sections(v).find((x) => x.id === id);
+  if (!s) return;
+  const y = topOf(v, s.el) + frac * s.el.getBoundingClientRect().height;
+  $('f-' + v).contentWindow.scrollTo({ top: y, behavior: 'instant' });
+}
+
+/** 把目前所在區塊標在面板的區塊按鈕上。 */
+function paintSecs() {
+  const pos = whereAmI(current);
+  document.querySelectorAll('#secs button').forEach((b) => b.setAttribute('aria-current', String(!!pos && b.dataset.id === pos.id)));
+}
+
+/**
+ * 切換顯示哪一版，並停在同一個區塊的同樣位置。
+ * @param {'a'|'b'} v
+ */
+function show(v) {
+  if (v !== current) {
+    const pos = whereAmI(current);
+    if (pos) goTo(v, pos.id, pos.frac);
+  }
+  current = v;
+  paintSecs();
+  $('f-a').classList.toggle('on', v === 'a');
+  $('f-b').classList.toggle('on', v === 'b');
+  $('btn-a').setAttribute('aria-pressed', String(v === 'a'));
+  $('btn-b').setAttribute('aria-pressed', String(v === 'b'));
+}
+
+/**
+ * 切換桌機或手機寬度。
+ * @param {boolean} mobile
+ */
+function setMobile(mobile) {
+  const pos = whereAmI(current);
+  document.body.classList.toggle('mobile', mobile);
+  if (pos) requestAnimationFrame(() => { goTo(current, pos.id, pos.frac); paintSecs(); });
+  $('btn-desk').setAttribute('aria-pressed', String(!mobile));
+  $('btn-mob').setAttribute('aria-pressed', String(mobile));
+}
+
+/**
+ * 把字串陣列填進清單。
+ * @param {string} id
+ * @param {string[]} items
+ */
+function fill(id, items) {
+  const ul = $(id);
+  for (const t of items) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }
+}
+
+/** 重畫兩排評分按鈕的選取狀態。 */
+function paintStars() {
+  document.querySelectorAll('.stars').forEach((row) => {
+    row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.n) === state[row.dataset.k])));
+  });
+}
+
+/**
+ * 組出要貼回回報的那一行。
+ * @returns {string}
+ */
+function resultLine() {
+  const a = state.a || '未評', b = state.b || '未評';
+  return `-> 主人評分 ${DATA.date} ${DATA.tool}：原本 ${a}、新版 ${b}` + (state.note.trim() ? `。${state.note.trim()}` : '');
+}
+
+document.title = `比較：${DATA.tool} ${DATA.date}`;
+$('t-tool').textContent = DATA.tool;
+$('t-sub').textContent = `${DATA.date}・題目 ${DATA.topic}`;
+$('f-a').srcdoc = DATA.htmlA;
+$('f-b').srcdoc = DATA.htmlB;
+for (const a of DATA.anchors) {
+  const b = document.createElement('button');
+  b.textContent = a.name; b.dataset.id = a.id;
+  b.addEventListener('click', () => { goTo(current, a.id, 0); paintSecs(); });
+  $('secs').appendChild(b);
+}
+for (const v of ['a', 'b']) {
+  $('f-' + v).addEventListener('load', () => {
+    const win = $('f-' + v).contentWindow;
+    win.addEventListener('scroll', () => { if (v === current) paintSecs(); }, { passive: true });
+    win.document.addEventListener('keydown', onKey);
+    paintSecs();
+  });
+}
+fill('l-points', DATA.points);
+fill('l-changes', DATA.changes);
+const diff = DATA.scoreB - DATA.scoreA;
+$('verdict').innerHTML = '';
+$('verdict').append(
+  Object.assign(document.createElement('b'), { textContent: DATA.verdict }),
+  document.createTextNode(`　盲評：原本 ${DATA.scoreA}、新版 ${DATA.scoreB}（差 ${diff > 0 ? '+' : ''}${diff}，雜訊 ${DATA.noise}）`),
+);
+
+document.querySelectorAll('.stars').forEach((row) => {
+  for (let n = 1; n <= 5; n++) {
+    const b = document.createElement('button');
+    b.textContent = String(n); b.dataset.n = String(n);
+    b.addEventListener('click', () => { state[row.dataset.k] = state[row.dataset.k] === n ? 0 : n; save(); paintStars(); });
+    row.appendChild(b);
+  }
+});
+paintStars();
+$('note').value = state.note;
+$('note').addEventListener('input', (e) => { state.note = e.target.value; save(); });
+
+$('btn-a').addEventListener('click', () => show('a'));
+$('btn-b').addEventListener('click', () => show('b'));
+$('btn-desk').addEventListener('click', () => setMobile(false));
+$('btn-mob').addEventListener('click', () => setMobile(true));
+$('btn-min').addEventListener('click', () => {
+  const min = $('panel').classList.toggle('min');
+  $('btn-min').textContent = min ? '重點與評分' : '收合';
+});
+/**
+ * 鍵盤 1、2 切換版本；在輸入框裡打字時不攔。
+ * @param {KeyboardEvent} e
+ */
+function onKey(e) {
+  const t = /** @type {Element} */ (e.target);
+  if (t && t.closest && t.closest('input, textarea, [contenteditable]')) return;
+  if (e.key === '1') show('a');
+  if (e.key === '2') show('b');
+}
+document.addEventListener('keydown', onKey);
+$('btn-copy').addEventListener('click', async () => {
+  const text = resultLine();
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copy-hint').textContent = '已複製，貼到回報的「主人補充」';
+  } catch {
+    const out = $('out'); out.hidden = false; out.value = text; out.select();
+    $('copy-hint').textContent = '複製不了，請手動複製下面這行';
+  }
+});
+show('a');
+</script>
+<a href="../../" style="position:fixed;right:14px;bottom:14px;z-index:11;padding:6px 12px;border-radius:8px;background:#16181c;color:#e8eaed;border:1px solid #3a3d44;font:13px -apple-system,sans-serif;text-decoration:none">← 總覽</a></body>
+</html>

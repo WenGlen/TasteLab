@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>比較</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #2a2c30; font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; }
+  .stage { position: fixed; inset: 0; }
+  iframe { position: absolute; top: 0; left: 50%; transform: translateX(-50%); border: 0; height: 100%; width: 100%; background: #fff; visibility: hidden; }
+  iframe.on { visibility: visible; }
+  body.mobile iframe { width: 390px; box-shadow: 0 0 0 1px #000, 0 12px 40px rgba(0,0,0,.5); }
+  .secs { padding: 0 12px 10px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .secs button { padding: 2px 8px; font-size: 12px; border-radius: 999px; }
+  .secs button[aria-current="true"] { background: #2f6fed; border-color: #2f6fed; color: #fff; }
+  .secs:empty { display: none; }
+
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; z-index: 10; width: 340px; max-height: calc(100vh - 32px);
+    display: flex; flex-direction: column;
+    background: #16181c; color: #e8eaed; border: 1px solid #3a3d44; border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.45); font-size: 13px; line-height: 1.55;
+  }
+  .panel.min .body { display: none; }
+  .head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+  .title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title small { display: block; font-weight: 400; color: #9aa0a8; font-size: 11px; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 1px solid #3a3d44; background: #22252b; border-radius: 7px; padding: 5px 10px; }
+  button:hover { background: #2c3038; }
+  button:focus-visible { outline: 2px solid #7fb0ff; outline-offset: 1px; }
+  .seg { display: flex; }
+  .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 7px 0 0 7px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 7px 7px 0; }
+  .seg button[aria-pressed="true"] { background: #e8eaed; color: #16181c; border-color: #e8eaed; font-weight: 600; }
+  .switch { padding: 0 12px 10px; display: flex; gap: 8px; align-items: center; }
+  .switch .seg.main { flex: 1; }
+  .switch .seg.main button { flex: 1; padding: 8px 10px; font-size: 14px; }
+  .body { overflow: auto; padding: 0 12px 12px; border-top: 1px solid #2a2d33; }
+  h3 { margin: 12px 0 6px; font-size: 11px; font-weight: 600; color: #9aa0a8; letter-spacing: .04em; }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin: 3px 0; }
+  .verdict { margin-top: 12px; padding: 8px 10px; background: #22252b; border-radius: 8px; }
+  .verdict b { color: #ffd66b; }
+  .rate { display: grid; grid-template-columns: 44px 1fr; gap: 6px 8px; align-items: center; }
+  .stars { display: flex; gap: 4px; }
+  .stars button { width: 34px; padding: 4px 0; text-align: center; font-variant-numeric: tabular-nums; }
+  .stars button[aria-pressed="true"] { background: #ffd66b; color: #16181c; border-color: #ffd66b; font-weight: 700; }
+  textarea { width: 100%; margin-top: 8px; min-height: 52px; resize: vertical; font: inherit; color: inherit; background: #0f1114; border: 1px solid #3a3d44; border-radius: 7px; padding: 6px 8px; }
+  .copyrow { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .copyrow button { background: #2f6fed; border-color: #2f6fed; color: #fff; font-weight: 600; }
+  .copyrow span { color: #9aa0a8; font-size: 11px; }
+  kbd { font: inherit; font-size: 11px; border: 1px solid #3a3d44; border-radius: 4px; padding: 0 4px; color: #9aa0a8; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <iframe id="f-a" title="原本"></iframe>
+  <iframe id="f-b" title="新版"></iframe>
+</div>
+
+<aside class="panel min" id="panel" aria-label="開發者面板">
+  <div class="head">
+    <div class="title"><span id="t-tool"></span><small id="t-sub"></small></div>
+    <button id="btn-min" title="收合／展開">重點與評分</button>
+  </div>
+  <div class="switch">
+    <div class="seg main" role="group" aria-label="版本">
+      <button id="btn-a" aria-pressed="true">原本 <kbd>1</kbd></button>
+      <button id="btn-b" aria-pressed="false">新版 <kbd>2</kbd></button>
+    </div>
+    <div class="seg" role="group" aria-label="寬度">
+      <button id="btn-desk" aria-pressed="true">桌機</button>
+      <button id="btn-mob" aria-pressed="false">手機</button>
+    </div>
+  </div>
+  <div class="secs" id="secs" aria-label="跳到區塊"></div>
+  <div class="body">
+    <h3>這個工具主張的優化重點</h3>
+    <ul id="l-points"></ul>
+    <h3>新版實際改了什麼</h3>
+    <ul id="l-changes"></ul>
+    <div class="verdict" id="verdict"></div>
+    <h3>你的評分（1～5）</h3>
+    <div class="rate">
+      <span>原本</span><div class="stars" data-k="a"></div>
+      <span>新版</span><div class="stars" data-k="b"></div>
+    </div>
+    <textarea id="note" placeholder="想補充的（可不填）"></textarea>
+    <div class="copyrow">
+      <button id="btn-copy">複製評分</button>
+      <span id="copy-hint">貼到回報的「主人補充」</span>
+    </div>
+    <textarea id="out" readonly hidden></textarea>
+  </div>
+</aside>
+
+<script>
+/** @typedef {{date:string, tool:string, topic:string, verdict:string, scoreA:number, scoreB:number, noise:number, htmlA:string, htmlB:string, anchors:{id:string, name:string, text:string}[], points:string[], changes:string[]}} CompareData */
+/** @type {CompareData} */
+const DATA = {"a":"對照/index.html","b":"實驗/index.html","anchors":[{"id":"hero","name":"首屏"},{"id":"features","name":"特色"},{"id":"stats","name":"大綱和數字"},{"id":"quote","name":"見證"},{"id":"pricing","name":"價格"},{"id":"cta","name":"結尾"}],"date":"2026-12-16","tool":"Impeccable critique（複測）","topic":"C","verdict":"沒差","scoreA":26,"scoreB":27,"noise":3,"points":["先判斷這一頁是為這個產品做的，還是換個產品也能用","用 Nielsen 十項可用性原則各打 0～4 分，每一項寫出要修哪幾條才能加分","每個缺點獨立編號，標 P0～P3 嚴重度、位置和修法","用三個角色走一遍主要動作：第一次來的人、挑毛病的人、單手滑手機的人","檢查認知負荷：一個畫面的選項不超過四個、重點只有一個","原本還要跑它的自動偵測程式，這次沒跑"],"changes":["這次的「原本」是同一份原稿加上一輪不帶工具的自我檢查；「新版」是同一份原稿照 critique 檢查再修","大綱的階梯上方加了「課程大綱」標題，原本沒有標題","原價移到早鳥價上方並加紅色刪除線，原本放在右邊的按鈕上面、沒有劃掉","價格區的按鈕放大並對齊右緣；原本是把早鳥價的數字放得更大","見證的上引號往左推一個字，兩行字左緣切齊；但手機上引號離框邊很近","首屏、特色、結尾、配色兩版幾乎一樣"],"htmlA":"\u003c!DOCTYPE html>\n\u003chtml lang=\"zh-Hant-TW\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\u003ctitle>前端面試衝刺班｜六週，把面試題練到會講\u003c/title>\n\u003cmeta name=\"description\" content=\"給轉職者的六週前端面試課。每週兩次模擬面試，講師是現役面試官。\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n\u003clink href=\"https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap\" rel=\"stylesheet\">\n\u003cstyle>\n:root{\n  --sky:#bcd8f3; --sky-2:#dcebf9; --ink:#3a0a1e; --red:#ff5b35; --white:#fff;\n  --pad:clamp(20px,4.6vw,72px);\n  --r:28px;\n}\n*{box-sizing:border-box;margin:0}\nhtml{scroll-behavior:smooth;-webkit-text-size-adjust:100%}\nbody{font-family:\"Chiron GoRound TC\",\"PingFang TC\",\"Noto Sans TC\",\"Microsoft JhengHei\",sans-serif;font-weight:500;color:var(--ink);background:var(--sky);line-height:1.6;font-size:17px;overflow-x:hidden;font-variant-numeric:lining-nums}\nh1,h2,h3,.big{font-weight:900;line-height:1.14;letter-spacing:-.01em}\nh1,h2,h3,p,li{text-wrap:pretty}\n.nb{display:inline-block}\nul,ol{list-style:none;padding:0}\na{color:inherit}\n:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:12px}\n\n.btn{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:0 30px;border-radius:29px 29px 29px 6px;font-weight:900;font-size:19px;text-decoration:none;white-space:nowrap;transition:border-radius .25s,background-color .2s,color .2s}\n.btn:hover{border-radius:29px}\n.btn:active{transform:translateY(2px)}\n.btn-red{background:var(--red)}\n.btn-red:hover{background:#ff7352}\n.btn-line{box-shadow:inset 0 0 0 2.5px var(--ink)}\n.btn-line:hover{background:var(--ink);color:var(--white)}\n.btn-ink{background:var(--ink);color:var(--white)}\n.btn-ink:hover{background:#5a1732}\n\n/* hero */\n.hero{padding:0 var(--pad) 28px;position:relative}\n.top{display:flex;align-items:baseline;gap:4px 18px;flex-wrap:wrap;padding:26px 0 0}\n.top strong{font-weight:900;font-size:21px}\nh1{font-size:clamp(50px,9.3vw,150px);line-height:1.08;margin-top:clamp(32px,4.4vh,52px)}\n.hero-act{margin-top:clamp(20px,2.6vh,30px)}\n.sub{font-size:clamp(18px,1.6vw,23px);font-weight:700}\n.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}\n.talk{position:relative;margin-top:26px}\n.say{background:var(--white);border-radius:var(--r) var(--r) var(--r) 4px;padding:16px 22px 18px;font-weight:700}\n.say small{display:block;font-size:15px;font-weight:500;margin-bottom:2px}\n.say-1{width:290px;font-size:18px}\n.say-6{position:absolute;right:0;bottom:calc(100% - 100px);width:430px;font-size:20px;line-height:1.5;border-radius:var(--r) var(--r) 4px var(--r)}\n.wave{display:block;width:100%;height:200px;margin-top:-14px;overflow:visible}\n.wave rect{fill:var(--ink);transform-box:fill-box;transform-origin:center;animation:speak .6s cubic-bezier(.2,.9,.3,1) backwards}\n.wave.still rect{animation:none}\n.wave rect.hot{fill:var(--red)}\n@keyframes speak{from{transform:scaleY(.04)}}\n@media (min-width:861px) and (max-width:1100px){.say-6{width:350px;font-size:16px;padding-inline:20px}}\n.weeks{display:grid;grid-template-columns:repeat(6,1fr);font-size:15px;font-weight:700;margin-top:6px}\n\n/* features */\n.features{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr}\n.f{padding:clamp(28px,4vw,60px) var(--pad);display:flex;flex-direction:column;justify-content:space-between;gap:36px;min-width:0}\n.f h2{font-size:clamp(32px,3.9vw,60px)}\n.f-bank{grid-row:1/3;background:var(--red)}\n.f-mock{background:var(--ink);color:var(--white)}\n.f-cv{background:var(--white)}\n.bank{display:grid;grid-template-columns:repeat(20,1fr);gap:clamp(4px,.62vw,10px)}\n.bank i{aspect-ratio:1;background:var(--ink);border-radius:50% 50% 50% 8%;transition:background-color .5s}\n.bank i:hover{background:var(--white);transition-duration:0s}\n.f-bank h2 b{display:block;font-size:clamp(110px,15.5vw,250px);line-height:.95;letter-spacing:-.04em;font-weight:900}\n.f-bank h2 b span{font-size:.34em;letter-spacing:0;margin-left:.12em}\n.pair{display:grid;gap:12px}\n.pair svg{display:block;height:64px;padding:14px 22px;border-radius:32px 32px 32px 6px;background:var(--sky);width:62%}\n.pair svg+svg{justify-self:end;background:var(--red);border-radius:32px 32px 6px 32px;width:78%}\n.pair rect{fill:var(--ink)}\n.f-cv svg{display:block;width:100%;max-width:520px;height:auto}\n\n/* stats */\n.stats{background:var(--sky-2);padding:clamp(64px,8vw,120px) var(--pad) 0;position:relative}\n.nums{display:flex;gap:clamp(32px,5vw,80px);position:relative;z-index:1}\n.nums dt{font-weight:700;font-size:19px}\n.nums div{display:flex;flex-direction:column-reverse}\n.nums dd{font-size:clamp(76px,9.6vw,156px);letter-spacing:-.04em;line-height:1}\n.nums dd span{font-size:.6em}\n.steps{display:grid;grid-template-columns:2fr 2fr 1fr 1fr;align-items:end;gap:8px;margin-top:-130px}\n.steps li{border-radius:var(--r) var(--r) 0 0;padding:24px clamp(16px,1.7vw,28px);font-weight:700;font-size:17px}\n.steps h3{font-size:clamp(23px,2.2vw,34px);margin-top:6px;line-height:1.25}\n.steps li:nth-child(1){height:170px;background:var(--white)}\n.steps li:nth-child(2){height:280px;background:var(--sky)}\n.steps li:nth-child(3){height:400px;background:var(--ink);color:var(--white)}\n.steps li:nth-child(4){height:520px;background:var(--red)}\n\n/* quote */\n.quote{background:var(--ink);color:var(--white);padding:clamp(72px,9vw,140px) var(--pad)}\n.quote figure{width:fit-content;max-width:100%;margin:0 auto}\n.quote blockquote{background:var(--sky);color:var(--ink);border-radius:clamp(36px,5vw,76px);border-bottom-left-radius:8px;padding:clamp(34px,5.4vw,84px) clamp(26px,5.4vw,84px);font-size:clamp(32px,6.6vw,108px);font-weight:900;line-height:1.28;text-indent:-.5em}\n.quote figcaption{margin-top:24px;font-size:21px;font-weight:700}\n\n/* pricing */\n.pricing{background:var(--white);padding:clamp(72px,9vw,136px) var(--pad);display:grid;grid-template-columns:1fr auto;gap:40px clamp(40px,6vw,110px);align-items:end}\n.price-b{font-size:clamp(20px,1.9vw,27px);font-weight:900}\n.price-b .big{display:block;font-size:clamp(64px,15.6vw,270px);letter-spacing:-.045em;line-height:1;white-space:nowrap;margin-left:-.03em}\n.price-b .big small{font-size:.36em;letter-spacing:0;margin-right:.18em;font-weight:900}\n.price-a{font-size:clamp(20px,1.9vw,27px);font-weight:700;margin-bottom:26px}\n.price-side{padding-bottom:12px}\n\n/* cta */\n.cta{background:var(--red);padding:clamp(64px,8vw,116px) var(--pad) clamp(40px,5vw,72px)}\n.cta h2{font-size:clamp(42px,7.4vw,116px);line-height:1.12}\n.cta-row{display:flex;align-items:center;justify-content:space-between;gap:32px 48px;margin-top:clamp(40px,5vw,72px);flex-wrap:wrap}\n.seats{display:flex;gap:clamp(6px,.9vw,14px);flex:1 1 320px;max-width:800px}\n.seats i{flex:1;aspect-ratio:1;border-radius:50% 50% 50% 8%;border:clamp(3px,.35vw,5px) solid var(--ink)}\n.cta .btn{min-height:84px;padding:0 64px;font-size:28px;border-radius:42px 42px 42px 8px}\n.cta .btn:hover{border-radius:42px}\n\n@media (max-width:860px){\n  .hero{padding-bottom:22px}\n  h1{font-size:clamp(50px,16.6vw,118px)}\n  .talk{display:flex;flex-direction:column;margin-top:32px}\n  .say-1{width:min(290px,82%);font-size:17px}\n  .wave{height:130px;margin:6px 0 0;order:2}\n  .weeks{order:3;font-size:13px}\n  .say-6{position:static;order:4;width:min(400px,92%);align-self:flex-end;margin-top:16px;font-size:18px;border-radius:var(--r) 4px var(--r) var(--r)}\n  .features{display:block}\n  .f{padding-block:44px}\n  .f-bank h2 b{font-size:38vw}\n  .f h2{font-size:34px}\n  .steps{grid-template-columns:1fr;margin-top:48px;margin-inline:calc(var(--pad)*-1);gap:0}\n  .steps li,.steps li:nth-child(n){height:auto;border-radius:0 var(--r) var(--r) 0;padding:22px var(--pad)}\n  .steps li:nth-child(1){width:64%}\n  .steps li:nth-child(2){width:76%}\n  .steps li:nth-child(3){width:88%}\n  .steps li:nth-child(4){width:100%;border-radius:0}\n  .steps h3{font-size:26px;margin-top:0}\n  .nums{gap:28px;justify-content:space-between}\n  .nums dd{font-size:21vw}\n  .nums dt{font-size:16px}\n  .pricing{grid-template-columns:1fr}\n  .price-b .big{font-size:20.5vw}\n  .price-side .btn{width:100%}\n  .cta h2{font-size:11.2vw}\n  .quote blockquote{font-size:10.4vw}\n  .cta .btn{width:100%}\n}\n@media (max-width:359px){\n  .say-1,.say-6{width:100%;font-size:16px;padding-inline:18px}\n  .weeks{font-size:12px}\n  .steps h3{font-size:24px}\n}\n@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}\n\u003c/style>\n\u003c/head>\n\u003cbody>\n\u003cmain>\n\u003csection class=\"hero\" data-sec=\"hero\">\n  \u003cdiv class=\"top\">\u003cstrong>前端面試衝刺班\u003c/strong>\u003cspan>\u003cspan class=\"nb\">線上課程，\u003c/span>\u003cspan class=\"nb\">給轉職者的六週前端面試課\u003c/span>\u003c/span>\u003c/div>\n  \u003ch1>\u003cspan class=\"nb\">六週，\u003c/span>\u003cspan class=\"nb\">把面試題\u003c/span>\u003cbr>練到會講\u003c/h1>\n  \u003cdiv class=\"hero-act\">\n    \u003cp class=\"sub\">\u003cspan class=\"nb\">每週兩次模擬面試，\u003c/span>\u003cspan class=\"nb\">講師是現役面試官\u003c/span>\u003c/p>\n    \u003cdiv class=\"btns\">\n      \u003ca class=\"btn btn-red\" href=\"#signup\">報名下一梯\u003c/a>\n      \u003ca class=\"btn btn-line\" id=\"syllabus\" href=\"#outline\" download=\"前端面試衝刺班課綱.txt\">下載課綱\u003c/a>\n    \u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"talk\">\n    \u003cp class=\"say say-1\">\u003csmall>第 1 週，被問「什麼是閉包？」\u003c/small>呃……就是……函式裡面，\u003cspan class=\"nb\">還有一個函式？\u003c/span>\u003c/p>\n    \u003cp class=\"say say-6\">\u003csmall>第 6 週，同一題\u003c/small>\u003cspan class=\"nb\">函式會記得它被建立時的作用域。\u003c/span>\u003cspan class=\"nb\">像 useEffect 拿到舊的 state，\u003c/span>\u003cspan class=\"nb\">就是漏寫依賴，\u003c/span>\u003cspan class=\"nb\">閉包還抓著上一次的值。\u003c/span>\u003c/p>\n    \u003csvg class=\"wave\" id=\"wave\" role=\"img\" aria-label=\"一條聲波，第 1 週斷斷續續，到第 6 週飽滿連貫\">\u003c/svg>\n    \u003cdiv class=\"weeks\" aria-hidden=\"true\">\u003cspan>第 1 週\u003c/span>\u003cspan>第 2 週\u003c/span>\u003cspan>第 3 週\u003c/span>\u003cspan>第 4 週\u003c/span>\u003cspan>第 5 週\u003c/span>\u003cspan>第 6 週\u003c/span>\u003c/div>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"features\" data-sec=\"features\">\n  \u003cdiv class=\"f f-bank\">\n    \u003ch2>真題題庫 \u003cb>200\u003cspan>題\u003c/span>\u003c/b>\u003c/h2>\n    \u003cdiv class=\"bank\" id=\"bank\" aria-hidden=\"true\">\u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"f f-mock\">\n    \u003ch2>一對一模擬面試\u003c/h2>\n    \u003cdiv class=\"pair\" aria-hidden=\"true\">\u003csvg data-v=\"3\">\u003c/svg>\u003csvg data-v=\"8\">\u003c/svg>\u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"f f-cv\">\n    \u003ch2>\u003cspan class=\"nb\">履歷和作品集\u003c/span>\u003cspan class=\"nb\">逐份改\u003c/span>\u003c/h2>\n    \u003csvg viewBox=\"0 0 520 150\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n      \u003cg stroke=\"#bcd8f3\" stroke-width=\"16\">\u003cpath d=\"M10 22H210M246 22H400M10 76H120M156 76H330M10 130H270\"/>\u003c/g>\n      \u003cg stroke=\"#ff5b35\" stroke-width=\"6\">\n        \u003cpath d=\"M240 24c30-8 50 6 80-1s50 4 86-3\"/>\n        \u003cpath d=\"M146 76c0-26 40-30 98-30s98 6 98 30-40 30-98 30-98-6-98-30z\"/>\n        \u003cpath d=\"M346 70c40-4 56 6 74 34M420 104l2-22M420 104l-21-7\"/>\n        \u003cpath d=\"M290 132l14 12 30-34\"/>\n      \u003c/g>\n      \u003cpath d=\"M404 130h100\" stroke=\"#3a0a1e\" stroke-width=\"16\"/>\n    \u003c/svg>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"stats\" data-sec=\"stats\" id=\"outline\" aria-label=\"課程大綱和數字\">\n  \u003cdl class=\"nums\">\n    \u003cdiv>\u003cdt>位學員\u003c/dt>\u003cdd class=\"big\">312\u003c/dd>\u003c/div>\n    \u003cdiv>\u003cdt>三個月內拿到 offer\u003c/dt>\u003cdd class=\"big\">82\u003cspan>%\u003c/span>\u003c/dd>\u003c/div>\n  \u003c/dl>\n  \u003col class=\"steps\">\n    \u003cli>第 1～2 週\u003ch3>\u003cspan class=\"nb\">JavaScript\u003c/span> \u003cspan class=\"nb\">核心\u003c/span>\u003c/h3>\u003c/li>\n    \u003cli>第 3～4 週\u003ch3>\u003cspan class=\"nb\">React 與\u003c/span>\u003cspan class=\"nb\">狀態管理\u003c/span>\u003c/h3>\u003c/li>\n    \u003cli>第 5 週\u003ch3>系統設計\u003c/h3>\u003c/li>\n    \u003cli>第 6 週\u003ch3>\u003cspan class=\"nb\">模擬面試\u003c/span>\u003cspan class=\"nb\">與談薪\u003c/span>\u003c/h3>\u003c/li>\n  \u003c/ol>\n\u003c/section>\n\n\u003csection class=\"quote\" data-sec=\"quote\">\n  \u003cfigure>\n    \u003cblockquote>「\u003cspan class=\"nb\" style=\"text-indent:0\">模擬面試\u003c/span>\u003cspan class=\"nb\" style=\"text-indent:0\">被問倒的題，\u003c/span>\u003cbr>正式面試\u003cspan class=\"nb\" style=\"text-indent:0\">真的出現了。」\u003c/span>\u003c/blockquote>\n    \u003cfigcaption>小安，已轉職\u003c/figcaption>\n  \u003c/figure>\n\u003c/section>\n\n\u003csection class=\"pricing\" data-sec=\"pricing\">\n  \u003cp class=\"price-b\">早鳥 \u003cspan class=\"big\">\u003csmall>NT$\u003c/small>15,000\u003c/span>\u003c/p>\n  \u003cdiv class=\"price-side\">\n    \u003cp class=\"price-a\">定價 NT$ 18,000\u003c/p>\n    \u003ca class=\"btn btn-red\" href=\"#signup\">報名下一梯\u003c/a>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"cta\" data-sec=\"cta\" id=\"signup\">\n  \u003ch2>\u003cspan class=\"nb\">下一梯\u003c/span> \u003cspan class=\"nb\">1 月 12 日開課，\u003c/span>\u003cbr>剩 9 個名額\u003c/h2>\n  \u003cdiv class=\"cta-row\">\n    \u003cdiv class=\"seats\" aria-hidden=\"true\">\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003c/div>\n    \u003c!-- 上線前把 href 換成實際的報名表網址 -->\n    \u003ca class=\"btn btn-ink\" href=\"#signup\">報名\u003c/a>\n  \u003c/div>\n\u003c/section>\n\u003c/main>\n\n\u003cscript>\nconst NS = 'http://www.w3.org/2000/svg';\n\n/**\n * 固定種子的亂數，讓聲波每次長得一樣。\n * @param {number} seed\n * @returns {() => number}\n */\nconst rng = (seed) => () => {\n  seed = (seed * 16807) % 2147483647;\n  return seed / 2147483647;\n};\n\n/**\n * 畫一條聲波。\n * @param {SVGElement} svg\n * @param {(t: number, rand: () => number, i: number) => number} level 回傳 0～1 的音量\n * @param {{step: number, seed: number, hotFrom?: number}} opt\n */\nfunction drawWave(svg, level, { step, seed, hotFrom = 2 }) {\n  const cs = getComputedStyle(svg);\n  const w = svg.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);\n  const h = svg.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);\n  const n = Math.floor(w / step), gap = w / n, bw = gap * 0.58, rand = rng(seed);\n  svg.replaceChildren(...Array.from({ length: n }, (_, i) => {\n    const t = (i + 0.5) / n, bh = Math.max(bw, level(t, rand, i) * h);\n    const r = document.createElementNS(NS, 'rect');\n    Object.entries({ x: i * gap, y: (h - bh) / 2, width: bw, height: bh, rx: bw / 2 })\n      .forEach(([k, v]) => r.setAttribute(k, v.toFixed(2)));\n    if (t >= hotFrom) r.classList.add('hot');\n    r.style.animationDelay = `${Math.round(t * 900)}ms`;\n    return r;\n  }));\n}\n\n/** 六週的聲波：前面停頓多、音量小，後面連貫。 */\nconst sixWeeks = (t, rand, i) => {\n  const a = rand(), pause = Math.sin(i * 0.55) + Math.sin(i * 0.23 + 1);\n  if (pause \u003c 0.5 - t * 2.6) return 0;\n  const phrase = 0.62 + 0.38 * Math.sin(i * 0.42);\n  return (0.2 + 0.8 * t ** 1.5) * phrase * (0.55 + 0.45 * a);\n};\n\nlet lastW = 0;\nfunction render() {\n  if (innerWidth === lastW) return;\n  if (lastW) document.getElementById('wave').classList.add('still'); // 改視窗大小時不重播進場動畫\n  lastW = innerWidth;\n  drawWave(document.getElementById('wave'), sixWeeks, { step: innerWidth \u003c 861 ? 6 : 12, seed: 77, hotFrom: 5 / 6 });\n  document.querySelectorAll('.pair svg').forEach((s) =>\n    drawWave(s, (t, r, i) => (0.6 + 0.4 * Math.sin(i * 0.7)) * (0.35 + 0.65 * r()), { step: 9, seed: +s.dataset.v * 991 }));\n}\nrender();\naddEventListener('resize', render);\n\ndocument.getElementById('bank').innerHTML = '\u003ci>\u003c/i>'.repeat(200);\n\ndocument.getElementById('syllabus').href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(\n  '﻿前端面試衝刺班 課程大綱\\n\\n' +\n  [...document.querySelectorAll('.steps li')].map((li) => `${li.firstChild.textContent.trim()}　${li.querySelector('h3').textContent}`).join('\\n') + '\\n');\n\u003c/script>\n\u003c/body>\n\u003c/html>\n","htmlB":"\u003c!DOCTYPE html>\n\u003chtml lang=\"zh-Hant-TW\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\u003ctitle>前端面試衝刺班｜六週，把面試題練到會講\u003c/title>\n\u003cmeta name=\"description\" content=\"給轉職者的六週前端面試課。每週兩次模擬面試，講師是現役面試官。\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n\u003clink href=\"https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap\" rel=\"stylesheet\">\n\u003cstyle>\n:root{\n  --sky:#bcd8f3; --sky-2:#dcebf9; --ink:#3a0a1e; --red:#ff5b35; --white:#fff;\n  --pad:clamp(20px,4.6vw,72px);\n  --r:28px;\n}\n*{box-sizing:border-box;margin:0}\nhtml{scroll-behavior:smooth;-webkit-text-size-adjust:100%}\nbody{font-family:\"Chiron GoRound TC\",\"PingFang TC\",\"Noto Sans TC\",\"Microsoft JhengHei\",sans-serif;font-weight:500;color:var(--ink);background:var(--sky);line-height:1.6;font-size:17px;overflow-x:hidden;font-variant-numeric:lining-nums}\nh1,h2,h3,.big{font-weight:900;line-height:1.14;letter-spacing:-.01em}\nh1,h2,h3,p,li{text-wrap:pretty}\n.nb{display:inline-block}\nul,ol{list-style:none;padding:0}\na{color:inherit}\n:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:12px}\n\n.btn{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:0 30px;border-radius:29px 29px 29px 6px;font-weight:900;font-size:19px;text-decoration:none;white-space:nowrap;transition:border-radius .25s,background-color .2s,color .2s}\n.btn:hover{border-radius:29px}\n.btn:active{transform:translateY(2px)}\n.btn-red{background:var(--red)}\n.btn-red:hover{background:#ff7352}\n.btn-line{box-shadow:inset 0 0 0 2.5px var(--ink)}\n.btn-line:hover{background:var(--ink);color:var(--white)}\n.btn-ink{background:var(--ink);color:var(--white)}\n.btn-ink:hover{background:#5a1732}\n\n/* hero */\n.hero{padding:0 var(--pad) 28px;position:relative}\n.top{display:flex;align-items:baseline;gap:4px 18px;flex-wrap:wrap;padding:26px 0 0}\n.top strong{font-weight:900;font-size:21px}\nh1{font-size:clamp(50px,9.3vw,150px);line-height:1.08;margin-top:clamp(32px,4.4vh,52px)}\n.hero-act{margin-top:clamp(20px,2.6vh,30px)}\n.sub{font-size:clamp(18px,1.6vw,23px);font-weight:700}\n.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}\n.talk{position:relative;margin-top:26px}\n.say{background:var(--white);border-radius:var(--r) var(--r) var(--r) 4px;padding:16px 22px 18px;font-weight:700}\n.say small{display:block;font-size:15px;font-weight:500;margin-bottom:2px}\n.say-1{width:290px;font-size:18px}\n.say-6{position:absolute;right:0;bottom:calc(100% - 100px);width:min(430px,34vw);font-size:20px;line-height:1.5;border-radius:var(--r) var(--r) 4px var(--r)}\n.wave{display:block;width:100%;height:200px;margin-top:-14px;overflow:visible}\n.wave rect{fill:var(--ink);transform-box:fill-box;transform-origin:center;animation:speak .6s cubic-bezier(.2,.9,.3,1) backwards}\n.wave rect.hot{fill:var(--red)}\n@keyframes speak{from{transform:scaleY(.04)}}\n.weeks{display:grid;grid-template-columns:repeat(6,1fr);font-size:15px;font-weight:700;margin-top:6px}\n\n/* features */\n.features{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr}\n.f{padding:clamp(28px,4vw,60px) var(--pad);display:flex;flex-direction:column;justify-content:space-between;gap:36px;min-width:0}\n.f h2{font-size:clamp(32px,3.9vw,60px)}\n.f-bank{grid-row:1/3;background:var(--red)}\n.f-mock{background:var(--ink);color:var(--white)}\n.f-cv{background:var(--white)}\n.bank{display:grid;grid-template-columns:repeat(20,1fr);gap:clamp(4px,.62vw,10px)}\n.bank i{aspect-ratio:1;background:var(--ink);border-radius:50% 50% 50% 8%;transition:background-color .5s}\n.bank i:hover{background:var(--white);transition-duration:0s}\n.f-bank h2 b{display:block;font-size:clamp(110px,15.5vw,250px);line-height:.95;letter-spacing:-.04em;font-weight:900}\n.f-bank h2 b span{font-size:.34em;letter-spacing:0;margin-left:.12em}\n.pair{display:grid;gap:12px}\n.pair svg{display:block;height:64px;padding:14px 22px;border-radius:32px 32px 32px 6px;background:var(--sky);width:62%}\n.pair svg+svg{justify-self:end;background:var(--red);border-radius:32px 32px 6px 32px;width:78%}\n.pair rect{fill:var(--ink)}\n.f-cv svg{display:block;width:100%;max-width:520px;height:auto}\n\n/* stats */\n.stats{background:var(--sky-2);padding:clamp(64px,8vw,120px) var(--pad) 0;position:relative}\n.nums{display:flex;gap:clamp(32px,5vw,80px);position:relative;z-index:1}\n.nums dt{font-weight:700;font-size:19px}\n.nums div{display:flex;flex-direction:column-reverse}\n.nums dd{font-size:clamp(76px,9.6vw,156px);letter-spacing:-.04em;line-height:1}\n.nums dd span{font-size:.6em}\n.stats h2{font-size:clamp(32px,3.9vw,60px);margin-top:88px}\n/* 最矮的一階比最高的低 350px，往上拉 326px，標題和第一階之間剩 24px */\n.steps{display:grid;grid-template-columns:2fr 2fr 1fr 1fr;align-items:end;gap:8px;margin-top:-326px}\n.steps li{border-radius:var(--r) var(--r) 0 0;padding:24px clamp(16px,1.7vw,28px);font-weight:700;font-size:17px}\n.steps h3{font-size:clamp(23px,2.2vw,34px);margin-top:6px;line-height:1.25}\n.steps li:nth-child(1){height:170px;background:var(--white)}\n.steps li:nth-child(2){height:280px;background:var(--sky)}\n.steps li:nth-child(3){height:400px;background:var(--ink);color:var(--white)}\n.steps li:nth-child(4){height:520px;background:var(--red)}\n\n/* quote */\n.quote{background:var(--ink);color:var(--white);padding:clamp(72px,9vw,140px) var(--pad)}\n.quote figure{width:fit-content;max-width:100%;margin:0 auto}\n.quote blockquote{background:var(--sky);color:var(--ink);border-radius:clamp(36px,5vw,76px);border-bottom-left-radius:8px;padding:clamp(34px,5.4vw,84px) clamp(26px,5.4vw,84px);font-size:clamp(32px,6.6vw,108px);font-weight:900;line-height:1.28;text-indent:-1em}\n.quote figcaption{margin-top:24px;font-size:21px;font-weight:700}\n\n/* pricing */\n.pricing{background:var(--white);padding:clamp(72px,9vw,136px) var(--pad);display:grid;grid-template-columns:1fr auto;gap:40px clamp(40px,6vw,110px);align-items:end}\n.price-b{font-size:clamp(20px,1.9vw,27px);font-weight:900}\n.price-b .big{display:block;font-size:clamp(64px,12.2vw,196px);letter-spacing:-.045em;line-height:1;white-space:nowrap;margin-left:-.03em}\n.price-b .big small{font-size:.36em;letter-spacing:0;margin-right:.18em;font-weight:900}\n.price-a{font-size:clamp(20px,1.9vw,27px);font-weight:700;margin-bottom:20px}\n.price-a s{text-decoration-thickness:.12em;text-decoration-color:var(--red)}\n.price-side{padding-bottom:12px}\n.price-side .btn{min-height:84px;padding:0 48px;font-size:26px;border-radius:42px 42px 42px 8px}\n.price-side .btn:hover{border-radius:42px}\n\n/* cta */\n.cta{background:var(--red);padding:clamp(64px,8vw,116px) var(--pad) clamp(40px,5vw,72px)}\n.cta h2{font-size:clamp(42px,7.4vw,116px);line-height:1.12}\n.cta-row{display:flex;align-items:center;justify-content:space-between;gap:32px 48px;margin-top:clamp(40px,5vw,72px);flex-wrap:wrap}\n.seats{display:flex;gap:clamp(6px,.9vw,14px);flex:1 1 320px;max-width:800px}\n.seats i{flex:1;aspect-ratio:1;border-radius:50% 50% 50% 8%;border:clamp(3px,.35vw,5px) solid var(--ink)}\n.cta .btn{min-height:84px;padding:0 64px;font-size:28px;border-radius:42px 42px 42px 8px}\n.cta .btn:hover{border-radius:42px}\n\n@media (min-width:861px) and (max-width:1200px){\n  .say-6{width:40vw;font-size:17px}\n  .steps{margin-top:-256px}\n  .steps li:nth-child(2){height:260px}\n  .steps li:nth-child(3){height:350px}\n  .steps li:nth-child(4){height:450px}\n}\n@media (max-width:860px){\n  .hero{padding-bottom:22px}\n  h1{font-size:clamp(50px,16.6vw,118px)}\n  .talk{display:flex;flex-direction:column;margin-top:32px}\n  .say-1{width:min(290px,82%);font-size:17px}\n  .wave{height:130px;margin:6px 0 0;order:2}\n  .weeks{order:3;font-size:13px}\n  .say-6{position:static;order:4;width:min(400px,92%);align-self:flex-end;margin-top:16px;font-size:18px;border-radius:var(--r) 4px var(--r) var(--r)}\n  .features{display:block}\n  .f{padding-block:44px}\n  .f-bank h2 b{font-size:38vw}\n  .f h2{font-size:34px}\n  .steps{grid-template-columns:1fr;margin-top:20px;margin-inline:calc(var(--pad)*-1);gap:0}\n  .steps li,.steps li:nth-child(n){height:auto;border-radius:0 var(--r) var(--r) 0;padding:22px var(--pad)}\n  .steps li:nth-child(1){width:64%}\n  .steps li:nth-child(2){width:76%}\n  .steps li:nth-child(3){width:88%}\n  .steps li:nth-child(4){width:100%;border-radius:0}\n  .stats h2{font-size:34px;margin-top:56px}\n  .steps h3{font-size:26px;margin-top:0}\n  .nums{gap:28px;justify-content:space-between}\n  .nums dd{font-size:21vw}\n  .nums dt{font-size:16px}\n  .pricing{grid-template-columns:1fr}\n  .price-b .big{font-size:18.6vw}\n  .price-side .btn{width:100%}\n  .cta h2{font-size:11.2vw}\n  .quote blockquote{font-size:10.4vw}\n  .cta .btn{width:100%}\n}\n@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}\n\u003c/style>\n\u003c/head>\n\u003cbody>\n\u003cmain>\n\u003csection class=\"hero\" data-sec=\"hero\">\n  \u003cdiv class=\"top\">\u003cstrong>前端面試衝刺班\u003c/strong>\u003cspan>線上課程，\u003cspan class=\"nb\">給轉職者的六週前端面試課\u003c/span>\u003c/span>\u003c/div>\n  \u003ch1>\u003cspan class=\"nb\">六週，\u003c/span>\u003cspan class=\"nb\">把面試題\u003c/span>\u003cbr>練到會講\u003c/h1>\n  \u003cdiv class=\"hero-act\">\n    \u003cp class=\"sub\">\u003cspan class=\"nb\">每週兩次模擬面試，\u003c/span>\u003cspan class=\"nb\">講師是現役面試官\u003c/span>\u003c/p>\n    \u003cdiv class=\"btns\">\n      \u003ca class=\"btn btn-red\" href=\"#signup\">報名下一梯\u003c/a>\n      \u003ca class=\"btn btn-line\" id=\"syllabus\" href=\"#outline\" download=\"前端面試衝刺班課綱.txt\">下載課綱\u003c/a>\n    \u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"talk\">\n    \u003cp class=\"say say-1\">\u003csmall>第 1 週，\u003cspan class=\"nb\">被問「什麼是閉包？」\u003c/span>\u003c/small>呃……就是……\u003cspan class=\"nb\">函式裡面，\u003c/span>\u003cspan class=\"nb\">還有一個函式？\u003c/span>\u003c/p>\n    \u003cp class=\"say say-6\">\u003csmall>第 6 週，同一題\u003c/small>函式會記得它被建立時的作用域。\u003cspan class=\"nb\">像 useEffect\u003c/span> \u003cspan class=\"nb\">拿到舊的 state，\u003c/span>\u003cspan class=\"nb\">就是漏寫依賴，\u003c/span>\u003cspan class=\"nb\">閉包還抓著上一次的值。\u003c/span>\u003c/p>\n    \u003csvg class=\"wave\" id=\"wave\" role=\"img\" aria-label=\"一條聲波，第 1 週斷斷續續，到第 6 週飽滿連貫\">\u003c/svg>\n    \u003cdiv class=\"weeks\" aria-hidden=\"true\">\u003cspan>第 1 週\u003c/span>\u003cspan>第 2 週\u003c/span>\u003cspan>第 3 週\u003c/span>\u003cspan>第 4 週\u003c/span>\u003cspan>第 5 週\u003c/span>\u003cspan>第 6 週\u003c/span>\u003c/div>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"features\" data-sec=\"features\">\n  \u003cdiv class=\"f f-bank\">\n    \u003ch2>真題題庫 \u003cb>200\u003cspan>題\u003c/span>\u003c/b>\u003c/h2>\n    \u003cdiv class=\"bank\" id=\"bank\" aria-hidden=\"true\">\u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"f f-mock\">\n    \u003ch2>一對一模擬面試\u003c/h2>\n    \u003cdiv class=\"pair\" aria-hidden=\"true\">\u003csvg data-v=\"3\">\u003c/svg>\u003csvg data-v=\"8\">\u003c/svg>\u003c/div>\n  \u003c/div>\n  \u003cdiv class=\"f f-cv\">\n    \u003ch2>\u003cspan class=\"nb\">履歷和作品集\u003c/span>\u003cspan class=\"nb\">逐份改\u003c/span>\u003c/h2>\n    \u003csvg viewBox=\"0 0 520 150\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n      \u003cg stroke=\"#bcd8f3\" stroke-width=\"16\">\u003cpath d=\"M10 22H210M246 22H400M10 76H120M156 76H330M10 130H270\"/>\u003c/g>\n      \u003cg stroke=\"#ff5b35\" stroke-width=\"6\">\n        \u003cpath d=\"M240 24c30-8 50 6 80-1s50 4 86-3\"/>\n        \u003cpath d=\"M146 76c0-26 40-30 98-30s98 6 98 30-40 30-98 30-98-6-98-30z\"/>\n        \u003cpath d=\"M346 70c40-4 56 6 74 34M420 104l2-22M420 104l-21-7\"/>\n        \u003cpath d=\"M290 132l14 12 30-34\"/>\n      \u003c/g>\n      \u003cpath d=\"M404 130h100\" stroke=\"#3a0a1e\" stroke-width=\"16\"/>\n    \u003c/svg>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"stats\" data-sec=\"stats\" id=\"outline\" aria-label=\"數字和課程大綱\">\n  \u003cdl class=\"nums\">\n    \u003cdiv>\u003cdt>位學員\u003c/dt>\u003cdd class=\"big\">312\u003c/dd>\u003c/div>\n    \u003cdiv>\u003cdt>三個月內拿到 offer\u003c/dt>\u003cdd class=\"big\">82\u003cspan>%\u003c/span>\u003c/dd>\u003c/div>\n  \u003c/dl>\n  \u003ch2>課程大綱\u003c/h2>\n  \u003col class=\"steps\">\n    \u003cli>第 1～2 週\u003ch3>JavaScript \u003cspan class=\"nb\">核心\u003c/span>\u003c/h3>\u003c/li>\n    \u003cli>第 3～4 週\u003ch3>\u003cspan class=\"nb\">React 與\u003c/span>\u003cspan class=\"nb\">狀態管理\u003c/span>\u003c/h3>\u003c/li>\n    \u003cli>第 5 週\u003ch3>系統設計\u003c/h3>\u003c/li>\n    \u003cli>第 6 週\u003ch3>\u003cspan class=\"nb\">模擬面試\u003c/span>\u003cspan class=\"nb\">與談薪\u003c/span>\u003c/h3>\u003c/li>\n  \u003c/ol>\n\u003c/section>\n\n\u003csection class=\"quote\" data-sec=\"quote\">\n  \u003cfigure>\n    \u003cblockquote>「\u003cspan class=\"nb\" style=\"text-indent:0\">模擬面試\u003c/span>\u003cspan class=\"nb\" style=\"text-indent:0\">被問倒的題，\u003c/span>\u003cbr>正式面試\u003cspan class=\"nb\" style=\"text-indent:0\">真的出現了。」\u003c/span>\u003c/blockquote>\n    \u003cfigcaption>小安，已轉職\u003c/figcaption>\n  \u003c/figure>\n\u003c/section>\n\n\u003csection class=\"pricing\" data-sec=\"pricing\">\n  \u003cdiv>\n    \u003cp class=\"price-a\">定價 \u003cs>NT$ 18,000\u003c/s>\u003c/p>\n    \u003cp class=\"price-b\">早鳥 \u003cspan class=\"big\">\u003csmall>NT$\u003c/small>15,000\u003c/span>\u003c/p>\n  \u003c/div>\n  \u003cdiv class=\"price-side\">\n    \u003ca class=\"btn btn-red\" href=\"#signup\">報名下一梯\u003c/a>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"cta\" data-sec=\"cta\" id=\"signup\">\n  \u003ch2>\u003cspan class=\"nb\">下一梯\u003c/span> \u003cspan class=\"nb\">1 月 12 日開課，\u003c/span>\u003cbr>剩 9 個名額\u003c/h2>\n  \u003cdiv class=\"cta-row\">\n    \u003cdiv class=\"seats\" aria-hidden=\"true\">\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003ci>\u003c/i>\u003c/div>\n    \u003c!-- 上線前把 href 換成實際的報名表網址 -->\n    \u003ca class=\"btn btn-ink\" href=\"#signup\">報名\u003c/a>\n  \u003c/div>\n\u003c/section>\n\u003c/main>\n\n\u003cscript>\nconst NS = 'http://www.w3.org/2000/svg';\n\n/**\n * 固定種子的亂數，讓聲波每次長得一樣。\n * @param {number} seed\n * @returns {() => number}\n */\nconst rng = (seed) => () => {\n  seed = (seed * 16807) % 2147483647;\n  return seed / 2147483647;\n};\n\n/**\n * 畫一條聲波。\n * @param {SVGElement} svg\n * @param {(t: number, rand: () => number, i: number) => number} level 回傳 0～1 的音量\n * @param {{step: number, seed: number, hotFrom?: number}} opt\n */\nfunction drawWave(svg, level, { step, seed, hotFrom = 2 }) {\n  const cs = getComputedStyle(svg);\n  const w = svg.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);\n  const h = svg.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);\n  const n = Math.floor(w / step), gap = w / n, bw = gap * 0.58, rand = rng(seed);\n  svg.replaceChildren(...Array.from({ length: n }, (_, i) => {\n    const t = (i + 0.5) / n, bh = Math.max(bw, level(t, rand, i) * h);\n    const r = document.createElementNS(NS, 'rect');\n    Object.entries({ x: i * gap, y: (h - bh) / 2, width: bw, height: bh, rx: bw / 2 })\n      .forEach(([k, v]) => r.setAttribute(k, v.toFixed(2)));\n    if (t >= hotFrom) r.classList.add('hot');\n    r.style.animationDelay = `${Math.round(t * 900)}ms`;\n    return r;\n  }));\n}\n\n/** 六週的聲波：前面停頓多、音量小，後面連貫。 */\nconst sixWeeks = (t, rand, i) => {\n  const a = rand(), pause = Math.sin(i * 0.55) + Math.sin(i * 0.23 + 1);\n  if (pause \u003c 0.5 - t * 2.6) return 0;\n  const phrase = 0.62 + 0.38 * Math.sin(i * 0.42);\n  return (0.2 + 0.8 * t ** 1.5) * phrase * (0.55 + 0.45 * a);\n};\n\nlet lastW = 0;\nfunction render() {\n  if (innerWidth === lastW) return;\n  lastW = innerWidth;\n  drawWave(document.getElementById('wave'), sixWeeks, { step: innerWidth \u003c 861 ? 6 : 12, seed: 77, hotFrom: 5 / 6 });\n  document.querySelectorAll('.pair svg').forEach((s) =>\n    drawWave(s, (t, r, i) => (0.6 + 0.4 * Math.sin(i * 0.7)) * (0.35 + 0.65 * r()), { step: 9, seed: +s.dataset.v * 991 }));\n}\nrender();\naddEventListener('resize', render);\n\ndocument.getElementById('bank').innerHTML = '\u003ci>\u003c/i>'.repeat(200);\n\ndocument.getElementById('syllabus').href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(\n  '﻿前端面試衝刺班 課程大綱\\n\\n' +\n  [...document.querySelectorAll('.steps li')].map((li) => `${li.firstChild.textContent.trim()}　${li.querySelector('h3').textContent}`).join('\\n') + '\\n');\n\u003c/script>\n\u003c/body>\n\u003c/html>\n"};
+
+const $ = (id) => document.getElementById(id);
+const KEY = `taste-lab:${DATA.date}:${DATA.tool}`;
+/** @type {{a:number, b:number, note:string}} */
+const state = Object.assign({ a: 0, b: 0, note: '' }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+
+/** 把目前評分存進 localStorage。 */
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+/** @type {'a'|'b'} */
+let current = 'a';
+
+/**
+ * 去掉空白，比對文案用。
+ * @param {string} t
+ * @returns {string}
+ */
+const norm = (t) => t.replace(/\s+/g, '');
+
+/**
+ * 在某一版裡找出各區塊的元素。先找 data-sec，找不到就用題目的固定文案去找，
+ * 再往上爬到佔滿整列的那一層。
+ * @param {'a'|'b'} v
+ * @returns {{id:string, name:string, el:Element}[]}
+ */
+function sections(v) {
+  const doc = $('f-' + v).contentDocument;
+  if (!doc || !doc.body) return [];
+  const out = [];
+  for (const a of DATA.anchors) {
+    let el = doc.querySelector(`[data-sec="${a.id}"]`);
+    if (!el && a.text) {
+      const needle = norm(a.text);
+      let best = null;
+      for (const e of doc.body.querySelectorAll('*')) {
+        if (e.tagName === 'SCRIPT' || e.tagName === 'STYLE' || e.closest('nav')) continue;
+        if (norm(e.textContent).includes(needle)) best = e;
+      }
+      el = best;
+      while (el && el.parentElement && el.parentElement !== doc.body && el.parentElement.tagName !== 'MAIN'
+        && !['SECTION', 'HEADER', 'FOOTER'].includes(el.tagName)) el = el.parentElement;
+    }
+    if (el && !out.some((o) => o.el === el)) out.push({ id: a.id, name: a.name, el });
+  }
+  return out;
+}
+
+/**
+ * 元素頂端在整頁裡的位置。
+ * @param {'a'|'b'} v
+ * @param {Element} el
+ * @returns {number}
+ */
+function topOf(v, el) {
+  return el.getBoundingClientRect().top + $('f-' + v).contentWindow.scrollY;
+}
+
+/**
+ * 目前這一版捲到哪個區塊、在區塊裡的幾成。
+ * @param {'a'|'b'} v
+ * @returns {{id:string, frac:number}|null}
+ */
+function whereAmI(v) {
+  const win = $('f-' + v).contentWindow;
+  const secs = sections(v);
+  if (!secs.length) return null;
+  const y = win.scrollY + 1;
+  let hit = secs[0];
+  for (const s of secs) if (topOf(v, s.el) <= y) hit = s;
+  const top = topOf(v, hit.el), h = Math.max(1, hit.el.getBoundingClientRect().height);
+  return { id: hit.id, frac: Math.max(0, Math.min(1, (win.scrollY - top) / h)) };
+}
+
+/**
+ * 把某一版捲到指定區塊的指定位置。
+ * @param {'a'|'b'} v
+ * @param {string} id
+ * @param {number} frac 0～1
+ */
+function goTo(v, id, frac) {
+  const s = sections(v).find((x) => x.id === id);
+  if (!s) return;
+  const y = topOf(v, s.el) + frac * s.el.getBoundingClientRect().height;
+  $('f-' + v).contentWindow.scrollTo({ top: y, behavior: 'instant' });
+}
+
+/** 把目前所在區塊標在面板的區塊按鈕上。 */
+function paintSecs() {
+  const pos = whereAmI(current);
+  document.querySelectorAll('#secs button').forEach((b) => b.setAttribute('aria-current', String(!!pos && b.dataset.id === pos.id)));
+}
+
+/**
+ * 切換顯示哪一版，並停在同一個區塊的同樣位置。
+ * @param {'a'|'b'} v
+ */
+function show(v) {
+  if (v !== current) {
+    const pos = whereAmI(current);
+    if (pos) goTo(v, pos.id, pos.frac);
+  }
+  current = v;
+  paintSecs();
+  $('f-a').classList.toggle('on', v === 'a');
+  $('f-b').classList.toggle('on', v === 'b');
+  $('btn-a').setAttribute('aria-pressed', String(v === 'a'));
+  $('btn-b').setAttribute('aria-pressed', String(v === 'b'));
+}
+
+/**
+ * 切換桌機或手機寬度。
+ * @param {boolean} mobile
+ */
+function setMobile(mobile) {
+  const pos = whereAmI(current);
+  document.body.classList.toggle('mobile', mobile);
+  if (pos) requestAnimationFrame(() => { goTo(current, pos.id, pos.frac); paintSecs(); });
+  $('btn-desk').setAttribute('aria-pressed', String(!mobile));
+  $('btn-mob').setAttribute('aria-pressed', String(mobile));
+}
+
+/**
+ * 把字串陣列填進清單。
+ * @param {string} id
+ * @param {string[]} items
+ */
+function fill(id, items) {
+  const ul = $(id);
+  for (const t of items) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }
+}
+
+/** 重畫兩排評分按鈕的選取狀態。 */
+function paintStars() {
+  document.querySelectorAll('.stars').forEach((row) => {
+    row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.n) === state[row.dataset.k])));
+  });
+}
+
+/**
+ * 組出要貼回回報的那一行。
+ * @returns {string}
+ */
+function resultLine() {
+  const a = state.a || '未評', b = state.b || '未評';
+  return `-> 主人評分 ${DATA.date} ${DATA.tool}：原本 ${a}、新版 ${b}` + (state.note.trim() ? `。${state.note.trim()}` : '');
+}
+
+document.title = `比較：${DATA.tool} ${DATA.date}`;
+$('t-tool').textContent = DATA.tool;
+$('t-sub').textContent = `${DATA.date}・題目 ${DATA.topic}`;
+$('f-a').srcdoc = DATA.htmlA;
+$('f-b').srcdoc = DATA.htmlB;
+for (const a of DATA.anchors) {
+  const b = document.createElement('button');
+  b.textContent = a.name; b.dataset.id = a.id;
+  b.addEventListener('click', () => { goTo(current, a.id, 0); paintSecs(); });
+  $('secs').appendChild(b);
+}
+for (const v of ['a', 'b']) {
+  $('f-' + v).addEventListener('load', () => {
+    const win = $('f-' + v).contentWindow;
+    win.addEventListener('scroll', () => { if (v === current) paintSecs(); }, { passive: true });
+    win.document.addEventListener('keydown', onKey);
+    paintSecs();
+  });
+}
+fill('l-points', DATA.points);
+fill('l-changes', DATA.changes);
+const diff = DATA.scoreB - DATA.scoreA;
+$('verdict').innerHTML = '';
+$('verdict').append(
+  Object.assign(document.createElement('b'), { textContent: DATA.verdict }),
+  document.createTextNode(`　盲評：原本 ${DATA.scoreA}、新版 ${DATA.scoreB}（差 ${diff > 0 ? '+' : ''}${diff}，雜訊 ${DATA.noise}）`),
+);
+
+document.querySelectorAll('.stars').forEach((row) => {
+  for (let n = 1; n <= 5; n++) {
+    const b = document.createElement('button');
+    b.textContent = String(n); b.dataset.n = String(n);
+    b.addEventListener('click', () => { state[row.dataset.k] = state[row.dataset.k] === n ? 0 : n; save(); paintStars(); });
+    row.appendChild(b);
+  }
+});
+paintStars();
+$('note').value = state.note;
+$('note').addEventListener('input', (e) => { state.note = e.target.value; save(); });
+
+$('btn-a').addEventListener('click', () => show('a'));
+$('btn-b').addEventListener('click', () => show('b'));
+$('btn-desk').addEventListener('click', () => setMobile(false));
+$('btn-mob').addEventListener('click', () => setMobile(true));
+$('btn-min').addEventListener('click', () => {
+  const min = $('panel').classList.toggle('min');
+  $('btn-min').textContent = min ? '重點與評分' : '收合';
+});
+/**
+ * 鍵盤 1、2 切換版本；在輸入框裡打字時不攔。
+ * @param {KeyboardEvent} e
+ */
+function onKey(e) {
+  const t = /** @type {Element} */ (e.target);
+  if (t && t.closest && t.closest('input, textarea, [contenteditable]')) return;
+  if (e.key === '1') show('a');
+  if (e.key === '2') show('b');
+}
+document.addEventListener('keydown', onKey);
+$('btn-copy').addEventListener('click', async () => {
+  const text = resultLine();
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copy-hint').textContent = '已複製，貼到回報的「主人補充」';
+  } catch {
+    const out = $('out'); out.hidden = false; out.value = text; out.select();
+    $('copy-hint').textContent = '複製不了，請手動複製下面這行';
+  }
+});
+show('a');
+</script>
+<a href="../../" style="position:fixed;right:14px;bottom:14px;z-index:11;padding:6px 12px;border-radius:8px;background:#16181c;color:#e8eaed;border:1px solid #3a3d44;font:13px -apple-system,sans-serif;text-decoration:none">← 總覽</a></body>
+</html>

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>比較</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #2a2c30; font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; }
+  .stage { position: fixed; inset: 0; }
+  iframe { position: absolute; top: 0; left: 50%; transform: translateX(-50%); border: 0; height: 100%; width: 100%; background: #fff; visibility: hidden; }
+  iframe.on { visibility: visible; }
+  body.mobile iframe { width: 390px; box-shadow: 0 0 0 1px #000, 0 12px 40px rgba(0,0,0,.5); }
+  .secs { padding: 0 12px 10px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .secs button { padding: 2px 8px; font-size: 12px; border-radius: 999px; }
+  .secs button[aria-current="true"] { background: #2f6fed; border-color: #2f6fed; color: #fff; }
+  .secs:empty { display: none; }
+
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; z-index: 10; width: 340px; max-height: calc(100vh - 32px);
+    display: flex; flex-direction: column;
+    background: #16181c; color: #e8eaed; border: 1px solid #3a3d44; border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.45); font-size: 13px; line-height: 1.55;
+  }
+  .panel.min .body { display: none; }
+  .head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; }
+  .title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .title small { display: block; font-weight: 400; color: #9aa0a8; font-size: 11px; }
+  button { font: inherit; color: inherit; cursor: pointer; border: 1px solid #3a3d44; background: #22252b; border-radius: 7px; padding: 5px 10px; }
+  button:hover { background: #2c3038; }
+  button:focus-visible { outline: 2px solid #7fb0ff; outline-offset: 1px; }
+  .seg { display: flex; }
+  .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 7px 0 0 7px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 7px 7px 0; }
+  .seg button[aria-pressed="true"] { background: #e8eaed; color: #16181c; border-color: #e8eaed; font-weight: 600; }
+  .switch { padding: 0 12px 10px; display: flex; gap: 8px; align-items: center; }
+  .switch .seg.main { flex: 1; }
+  .switch .seg.main button { flex: 1; padding: 8px 10px; font-size: 14px; }
+  .body { overflow: auto; padding: 0 12px 12px; border-top: 1px solid #2a2d33; }
+  h3 { margin: 12px 0 6px; font-size: 11px; font-weight: 600; color: #9aa0a8; letter-spacing: .04em; }
+  ul { margin: 0; padding-left: 18px; }
+  li { margin: 3px 0; }
+  .verdict { margin-top: 12px; padding: 8px 10px; background: #22252b; border-radius: 8px; }
+  .verdict b { color: #ffd66b; }
+  .rate { display: grid; grid-template-columns: 44px 1fr; gap: 6px 8px; align-items: center; }
+  .stars { display: flex; gap: 4px; }
+  .stars button { width: 34px; padding: 4px 0; text-align: center; font-variant-numeric: tabular-nums; }
+  .stars button[aria-pressed="true"] { background: #ffd66b; color: #16181c; border-color: #ffd66b; font-weight: 700; }
+  textarea { width: 100%; margin-top: 8px; min-height: 52px; resize: vertical; font: inherit; color: inherit; background: #0f1114; border: 1px solid #3a3d44; border-radius: 7px; padding: 6px 8px; }
+  .copyrow { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .copyrow button { background: #2f6fed; border-color: #2f6fed; color: #fff; font-weight: 600; }
+  .copyrow span { color: #9aa0a8; font-size: 11px; }
+  kbd { font: inherit; font-size: 11px; border: 1px solid #3a3d44; border-radius: 4px; padding: 0 4px; color: #9aa0a8; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <iframe id="f-a" title="原本"></iframe>
+  <iframe id="f-b" title="新版"></iframe>
+</div>
+
+<aside class="panel min" id="panel" aria-label="開發者面板">
+  <div class="head">
+    <div class="title"><span id="t-tool"></span><small id="t-sub"></small></div>
+    <button id="btn-min" title="收合／展開">重點與評分</button>
+  </div>
+  <div class="switch">
+    <div class="seg main" role="group" aria-label="版本">
+      <button id="btn-a" aria-pressed="true">原本 <kbd>1</kbd></button>
+      <button id="btn-b" aria-pressed="false">新版 <kbd>2</kbd></button>
+    </div>
+    <div class="seg" role="group" aria-label="寬度">
+      <button id="btn-desk" aria-pressed="true">桌機</button>
+      <button id="btn-mob" aria-pressed="false">手機</button>
+    </div>
+  </div>
+  <div class="secs" id="secs" aria-label="跳到區塊"></div>
+  <div class="body">
+    <h3>這個工具主張的優化重點</h3>
+    <ul id="l-points"></ul>
+    <h3>新版實際改了什麼</h3>
+    <ul id="l-changes"></ul>
+    <div class="verdict" id="verdict"></div>
+    <h3>你的評分（1～5）</h3>
+    <div class="rate">
+      <span>原本</span><div class="stars" data-k="a"></div>
+      <span>新版</span><div class="stars" data-k="b"></div>
+    </div>
+    <textarea id="note" placeholder="想補充的（可不填）"></textarea>
+    <div class="copyrow">
+      <button id="btn-copy">複製評分</button>
+      <span id="copy-hint">貼到回報的「主人補充」</span>
+    </div>
+    <textarea id="out" readonly hidden></textarea>
+  </div>
+</aside>
+
+<script>
+/** @typedef {{date:string, tool:string, topic:string, verdict:string, scoreA:number, scoreB:number, noise:number, htmlA:string, htmlB:string, anchors:{id:string, name:string, text:string}[], points:string[], changes:string[]}} CompareData */
+/** @type {CompareData} */
+const DATA = {"a":"對照/index.html","b":"實驗/index.html","anchors":[{"id":"hero","name":"首屏"},{"id":"features","name":"特色"},{"id":"stats","name":"數字"},{"id":"quote","name":"見證"},{"id":"pricing","name":"價格"},{"id":"cta","name":"結尾"}],"date":"2026-12-15","tool":"Impeccable critique","topic":"B","verdict":"有效提升","scoreA":23,"scoreB":27,"noise":3,"points":["先判斷這一頁是為這個產品做的，還是換個產品也能用","用 Nielsen 十項可用性原則各打 0～4 分，每一項寫出要修哪幾條才能加分","每個缺點獨立編號（F1、F2…），標 P0～P3 嚴重度、位置和修法","用三個角色走一遍主要動作：第一次來的人、挑毛病的人、單手滑手機的人","檢查認知負荷：一個畫面的選項不超過四個、重點只有一個","原本還要跑它的自動偵測程式，這次沒跑"],"changes":["大標的紅字從「的咖啡」改到「慢慢」","定位句「台南巷子裡的自家烘焙咖啡店」從右上角小字移到副標上方並放大；右上角改放營業時間","副標在桌機放大一級","營業資訊的地址下面加「開啟地圖」連結，週曆加圖例（週三烘豆、週一週二公休）","豆單小標「This week」改成「共三款」；產地和 NT$ 字放大","拿掉見證區自己加的五顆星；紙張顆粒不再蓋在文字上","版面骨架、配色、插畫都沒動；加了三段題目沒有的字"],"htmlA":"\u003c!DOCTYPE html>\n\u003chtml lang=\"zh-Hant-TW\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\u003ctitle>巷口手沖｜台南巷子裡的自家烘焙咖啡店\u003c/title>\n\u003cmeta name=\"description\" content=\"台南巷子裡的自家烘焙咖啡店。每週三烘豆，豆子只賣兩週。\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n\u003clink href=\"https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500&display=swap\" rel=\"stylesheet\">\n\u003cstyle>\n  :root {\n    --paper: #f2eadc;\n    --paper-deep: #e8dcc8;\n    --ink: #2b201a;\n    --ink-soft: #6a5a4d;\n    --line: rgba(43, 32, 26, .22);\n    --brick: #b4472a;\n    --brew: #5a3320;\n    --serif: \"Noto Serif TC\", \"Songti TC\", \"PMingLiU\", serif;\n    --sans: \"Noto Sans TC\", \"PingFang TC\", \"Microsoft JhengHei\", sans-serif;\n    --pad: clamp(1.25rem, 5vw, 4rem);\n    --max: 72rem;\n  }\n  *, *::before, *::after { box-sizing: border-box; }\n  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }\n  body {\n    margin: 0;\n    background: var(--paper);\n    color: var(--ink);\n    font-family: var(--sans);\n    font-size: 1rem;\n    line-height: 1.8;\n    -webkit-font-smoothing: antialiased;\n  }\n  /* 紙張顆粒 */\n  body::before {\n    content: \"\";\n    position: fixed; inset: 0;\n    pointer-events: none;\n    z-index: 10;\n    opacity: .35;\n    mix-blend-mode: multiply;\n    background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .2 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\");\n  }\n  a { color: inherit; }\n  h1, h2, h3, p, ol, ul, figure, blockquote, address { margin: 0; padding: 0; }\n  ol, ul { list-style: none; }\n  address { font-style: normal; }\n  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); }\n  .label {\n    font-size: .8125rem;\n    letter-spacing: .28em;\n    color: var(--ink-soft);\n    display: flex; align-items: center; gap: .9em;\n  }\n  .label::before { content: \"\"; width: 2.2em; height: 1px; background: currentColor; }\n\n  /* 按鈕 */\n  .btn {\n    display: inline-flex; align-items: center; justify-content: center; gap: .6em;\n    min-height: 3.25rem;\n    padding: 0 1.6rem;\n    font-family: var(--serif);\n    font-weight: 700;\n    font-size: 1.0625rem;\n    letter-spacing: .12em;\n    text-decoration: none;\n    border: 1.5px solid var(--ink);\n    border-radius: 999px;\n    transition: background .25s, color .25s, transform .25s;\n  }\n  .btn svg { width: 1.1em; height: 1.1em; transition: transform .25s; }\n  .btn-solid { background: var(--ink); color: var(--paper); }\n  .btn-solid:hover { background: var(--brick); border-color: var(--brick); }\n  .btn-ghost:hover { background: var(--ink); color: var(--paper); }\n  .btn:hover svg { transform: translate(3px, 0); }\n  .btn:focus-visible, a:focus-visible { outline: 2px solid var(--brick); outline-offset: 4px; }\n\n  /* 店招 */\n  .top {\n    display: flex; justify-content: space-between; align-items: center;\n    padding-top: 1.25rem; padding-bottom: 1.25rem;\n  }\n  .brand { display: flex; align-items: center; gap: .7rem; text-decoration: none; }\n  .seal {\n    width: 2.5rem; height: 2.5rem;\n    display: grid; place-items: center;\n    background: var(--brick); color: var(--paper);\n    font-family: var(--serif); font-weight: 900; font-size: .8125rem; line-height: 1.15;\n    border-radius: 6px;\n    text-align: center;\n  }\n  .brand-name { font-family: var(--serif); font-weight: 900; font-size: 1.125rem; letter-spacing: .18em; }\n  .top-note { font-size: .8125rem; letter-spacing: .12em; color: var(--ink-soft); text-align: right; }\n\n  /* hero */\n  .hero { position: relative; overflow: hidden; }\n  .hero-grid {\n    display: grid;\n    grid-template-columns: minmax(0, 1fr) auto;\n    grid-template-areas: \"art title\" \"copy copy\";\n    gap: 1.5rem 1rem;\n    align-items: end;\n    padding-top: 1rem;\n    padding-bottom: clamp(3rem, 8vw, 6rem);\n  }\n  .hero h1 {\n    grid-area: title;\n    writing-mode: vertical-rl;\n    font-family: var(--serif);\n    font-weight: 900;\n    font-size: clamp(3rem, min(13.5vw, 10.5vh), 6.75rem);\n    line-height: 1.22;\n    letter-spacing: .06em;\n    align-self: start;\n  }\n  .hero h1 span { display: block; }\n  .hero h1 .l2 { padding-top: 1.1em; color: var(--brick); }\n  .hero-art { grid-area: art; align-self: end; position: relative; }\n  .hero-art svg { display: block; width: 100%; max-width: 30rem; height: auto; margin: 0 auto; }\n  .hero-copy { grid-area: copy; }\n  .hero-sub {\n    font-family: var(--serif);\n    font-weight: 500;\n    font-size: clamp(1.25rem, 2.6vw, 1.75rem);\n    line-height: 1.6;\n    margin: 1rem 0 1.75rem;\n  }\n  .hero-sub b { font-weight: 900; box-shadow: inset 0 -.5em 0 rgba(180, 71, 42, .22); }\n  .hero-sub span { display: inline-block; }\n  .actions { display: flex; flex-wrap: wrap; gap: .75rem; }\n\n  .stream { stroke-dasharray: 6 5; animation: pour 1.2s linear infinite; }\n  .drop { animation: drip 2.6s cubic-bezier(.6, 0, .9, .6) infinite; }\n  .drop.d2 { animation-delay: 1.3s; }\n  .level { animation: rise 14s ease-in-out infinite alternate; }\n  .steam { stroke-dasharray: 40; animation: steam 5s ease-in-out infinite; }\n  .steam.s2 { animation-delay: 1.6s; }\n  @keyframes pour { to { stroke-dashoffset: -22; } }\n  @keyframes drip {\n    0% { transform: translateY(0); opacity: 0; }\n    15% { opacity: 1; }\n    70% { transform: translateY(96px); opacity: 1; }\n    80%, 100% { transform: translateY(100px); opacity: 0; }\n  }\n  @keyframes rise { from { transform: translateY(34px); } to { transform: translateY(0); } }\n  @keyframes steam {\n    0% { stroke-dashoffset: 40; opacity: 0; }\n    40% { opacity: .7; }\n    100% { stroke-dashoffset: -40; opacity: 0; }\n  }\n\n  /* 特色 */\n  .features { border-top: 1px solid var(--line); }\n  .features ol { display: grid; }\n  .features li {\n    display: grid;\n    grid-template-columns: auto 1fr auto;\n    align-items: center;\n    gap: 1.25rem;\n    padding: 1.75rem 0;\n    border-bottom: 1px solid var(--line);\n  }\n  .f-no { font-family: var(--serif); font-size: .9375rem; color: var(--brick); letter-spacing: .1em; font-weight: 700; }\n  .features h3 { font-family: var(--serif); font-weight: 900; font-size: clamp(1.5rem, 3.4vw, 2.125rem); letter-spacing: .08em; line-height: 1.4; }\n  .features h3 span { display: inline-block; }\n  .f-ico { width: 4.5rem; height: 3rem; color: var(--ink); }\n\n  /* 豆單 */\n  .beans { padding: clamp(4rem, 10vw, 7.5rem) 0; }\n  .beans-grid { display: grid; gap: 2.5rem; }\n  .beans h2, .info h2 {\n    font-family: var(--serif); font-weight: 900;\n    font-size: clamp(2.25rem, 6vw, 3.75rem);\n    letter-spacing: .1em; line-height: 1.25;\n    margin-top: 1rem;\n  }\n  .beans-note { margin-top: 1.25rem; color: var(--ink-soft); font-size: .9375rem; }\n  .beans-note span { display: inline-block; }\n  .menu {\n    background: #fbf6ec;\n    border: 1px solid var(--line);\n    border-radius: 4px;\n    padding: clamp(1.25rem, 4vw, 2.5rem);\n    box-shadow: 0 1px 0 #fff inset, 0 24px 40px -28px rgba(43, 32, 26, .45);\n    position: relative;\n  }\n  .menu::before {\n    content: \"\"; position: absolute; top: -.6rem; left: 50%;\n    width: 5.5rem; height: 1.4rem; transform: translateX(-50%) rotate(-2deg);\n    background: rgba(180, 71, 42, .28);\n  }\n  .menu li {\n    display: grid;\n    grid-template-columns: 1fr auto;\n    align-items: baseline;\n    gap: .25rem 1rem;\n    padding: 1.4rem 0;\n    border-bottom: 1px dashed var(--line);\n  }\n  .menu li:first-child { padding-top: .5rem; }\n  .menu li:last-child { border-bottom: 0; padding-bottom: .5rem; }\n  .origin { grid-column: 1 / -1; font-size: .8125rem; letter-spacing: .3em; color: var(--ink-soft); }\n  .bean-name { font-family: var(--serif); font-weight: 900; font-size: clamp(1.5rem, 4.4vw, 2rem); letter-spacing: .08em; line-height: 1.3; }\n  .price { font-family: var(--serif); font-weight: 700; font-size: clamp(1.25rem, 3.6vw, 1.625rem); white-space: nowrap; font-variant-numeric: tabular-nums; }\n  .price small { font-family: var(--sans); font-weight: 500; font-size: .75rem; letter-spacing: .1em; color: var(--ink-soft); margin-right: .35em; }\n\n  /* 見證 */\n  .quote { background: var(--ink); color: var(--paper); padding: clamp(4.5rem, 11vw, 8.5rem) 0; position: relative; overflow: hidden; }\n  .quote blockquote { position: relative; max-width: 54rem; }\n  .quote p {\n    font-family: var(--serif); font-weight: 700;\n    font-size: clamp(1.75rem, 5.2vw, 3.5rem);\n    line-height: 1.5; letter-spacing: .04em;\n    text-indent: -.5em;\n  }\n  .quote p span { display: inline-block; text-indent: 0; }\n  .quote em { font-style: normal; color: #e8936f; }\n  .quote footer { margin-top: 2.25rem; display: flex; align-items: center; gap: 1rem; font-size: .9375rem; letter-spacing: .14em; color: rgba(242, 234, 220, .75); }\n  .stars { display: inline-flex; gap: .2em; color: #e8936f; }\n  .stars svg { width: 1em; height: 1em; }\n\n  /* 營業資訊 */\n  .info { padding: clamp(4rem, 10vw, 7.5rem) 0; }\n  .info-grid { display: grid; gap: 2.5rem; margin-top: 2.5rem; }\n  .info-block { border-top: 1.5px solid var(--ink); padding-top: 1.25rem; }\n  .info-block h3 { font-size: .8125rem; font-weight: 500; letter-spacing: .3em; color: var(--ink-soft); }\n  .info-big { font-family: var(--serif); font-weight: 900; font-size: clamp(1.5rem, 4.2vw, 2.125rem); line-height: 1.5; letter-spacing: .04em; margin-top: .75rem; }\n  .info-big span { display: inline-block; }\n  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: .375rem; margin-top: 1.5rem; max-width: 24rem; }\n  .week li {\n    aspect-ratio: 1; display: grid; place-items: center;\n    font-family: var(--serif); font-weight: 700; font-size: 1rem;\n    border-radius: 50%;\n    border: 1px dashed var(--line); color: rgba(43, 32, 26, .4);\n  }\n  .week li.on { background: var(--ink); color: var(--paper); border: 0; }\n  .week li.roast { background: var(--brick); }\n\n  /* 結尾 */\n  .cta { background: var(--brick); color: #fbf1e4; text-align: center; padding: clamp(4.5rem, 12vw, 9rem) 0 0; position: relative; overflow: hidden; }\n  .cta h2 { font-family: var(--serif); font-weight: 900; font-size: clamp(2.75rem, 10vw, 6.5rem); letter-spacing: .1em; line-height: 1.25; }\n  .cta h2 span { display: inline-block; }\n  .cta .btn { margin-top: 2.5rem; background: #fbf1e4; color: var(--ink); border-color: #fbf1e4; min-height: 3.75rem; padding: 0 2.25rem; font-size: 1.1875rem; }\n  .cta .btn:hover { background: var(--ink); color: #fbf1e4; border-color: var(--ink); }\n  .cta .btn:focus-visible { outline-color: #fbf1e4; }\n  .alley { display: block; width: 100%; height: auto; margin-top: clamp(3rem, 8vw, 5rem); }\n  .foot { background: var(--ink); color: rgba(242, 234, 220, .7); font-size: .8125rem; letter-spacing: .12em; }\n  .foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding-top: 1.5rem; padding-bottom: 1.5rem; }\n\n  @media (min-width: 48rem) {\n    .hero-grid {\n      grid-template-columns: minmax(0, .8fr) minmax(0, 1.1fr) auto;\n      grid-template-areas: \"copy art title\";\n      gap: 2rem;\n      min-height: calc(100vh - 5rem);\n      min-height: calc(100svh - 5rem);\n      align-items: end;\n    }\n    .hero-copy { padding-bottom: 1rem; }\n    .hero-sub { margin-top: 1.25rem; }\n    .features ol { grid-template-columns: repeat(3, 1fr); }\n    .features li {\n      grid-template-columns: 1fr; align-content: start; gap: 1rem;\n      padding: 2.5rem 2rem 2.75rem; border-bottom: 1px solid var(--line);\n    }\n    .features li + li { border-left: 1px solid var(--line); }\n    .features li:first-child { padding-left: 0; }\n    .f-ico { order: -1; width: 6rem; height: 4rem; margin-bottom: .5rem; }\n    .beans-grid { grid-template-columns: 1fr 1.35fr; gap: 4rem; align-items: start; }\n    .beans-head { position: sticky; top: 3rem; }\n    .info-grid { grid-template-columns: 1fr 1fr; gap: 4rem; }\n  }\n  @media (prefers-reduced-motion: reduce) {\n    html { scroll-behavior: auto; }\n    .stream, .drop, .level, .steam { animation: none; }\n    .drop { opacity: 1; }\n  }\n\u003c/style>\n\u003c/head>\n\u003cbody>\n\n\u003csection class=\"hero\" data-sec=\"hero\">\n  \u003cheader class=\"top wrap\">\n    \u003ca class=\"brand\" href=\"#\" aria-label=\"巷口手沖\">\n      \u003cspan class=\"seal\" aria-hidden=\"true\">巷口\u003cbr>手沖\u003c/span>\n      \u003cspan class=\"brand-name\">巷口手沖\u003c/span>\n    \u003c/a>\n    \u003cp class=\"top-note\">台南巷子裡的\u003cbr>自家烘焙咖啡店\u003c/p>\n  \u003c/header>\n\n  \u003cdiv class=\"hero-grid wrap\">\n    \u003ch1>\u003cspan>一杯慢慢沖\u003c/span>\u003cspan class=\"l2\">的咖啡\u003c/span>\u003c/h1>\n\n    \u003cdiv class=\"hero-art\" aria-hidden=\"true\">\n      \u003csvg viewBox=\"0 0 320 430\" fill=\"none\" stroke=\"#2b201a\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n        \u003cdefs>\n          \u003cclipPath id=\"pot\">\u003cpath d=\"M106 236h108l12 142c1 12-6 20-18 20h-96c-12 0-19-8-18-20z\"/>\u003c/clipPath>\n        \u003c/defs>\n        \u003ccircle cx=\"160\" cy=\"250\" r=\"150\" fill=\"#e8dcc8\" stroke=\"none\"/>\n        \u003ccircle cx=\"160\" cy=\"250\" r=\"150\" stroke=\"#b4472a\" stroke-width=\"1\" stroke-dasharray=\"2 7\" opacity=\".6\"/>\n        \u003c!-- 水柱 -->\n        \u003cpath class=\"stream\" d=\"M160 0v112\" stroke=\"#b4472a\" stroke-width=\"2\"/>\n        \u003c!-- 濾杯 -->\n        \u003cpath d=\"M84 108h152l-40 92h-72z\" fill=\"#fbf6ec\"/>\n        \u003cpath d=\"M98 122h124l-30 70h-64z\" fill=\"#5a3320\" stroke=\"none\" opacity=\".9\"/>\n        \u003cpath d=\"M112 122l22 70M160 122v70M208 122l-22 70\" stroke=\"#fbf6ec\" stroke-width=\"1.2\" opacity=\".35\"/>\n        \u003cellipse cx=\"160\" cy=\"124\" rx=\"20\" ry=\"4\" fill=\"#c98a5a\" stroke=\"none\" opacity=\".8\"/>\n        \u003cpath d=\"M236 122c26 0 28 40-12 44\"/>\n        \u003crect x=\"104\" y=\"200\" width=\"112\" height=\"12\" rx=\"6\" fill=\"#fbf6ec\"/>\n        \u003cpath d=\"M150 212v8h20v-8\" fill=\"#fbf6ec\"/>\n        \u003c!-- 滴 -->\n        \u003cpath class=\"drop\" d=\"M160 226c4 6 5 8 5 11a5 5 0 0 1-10 0c0-3 1-5 5-11z\" fill=\"#5a3320\" stroke=\"none\"/>\n        \u003cpath class=\"drop d2\" d=\"M160 226c4 6 5 8 5 11a5 5 0 0 1-10 0c0-3 1-5 5-11z\" fill=\"#5a3320\" stroke=\"none\"/>\n        \u003c!-- 下壺 -->\n        \u003cg clip-path=\"url(#pot)\">\n          \u003cg class=\"level\">\n            \u003cpath d=\"M80 322q20-6 40 0t40 0 40 0 40 0v90H80z\" fill=\"#5a3320\" stroke=\"none\"/>\n          \u003c/g>\n        \u003c/g>\n        \u003cpath d=\"M106 236h108l12 142c1 12-6 20-18 20h-96c-12 0-19-8-18-20z\"/>\n        \u003cpath d=\"M118 262l-6 96\" stroke=\"#fbf6ec\" stroke-width=\"3\" opacity=\".7\"/>\n        \u003cpath d=\"M222 268c34 2 36 62 6 70\"/>\n        \u003cpath d=\"M60 398h200\"/>\n        \u003c!-- 熱氣 -->\n        \u003cpath class=\"steam\" d=\"M40 150c-8-12 8-18 0-30s8-18 0-30\" stroke-width=\"1.5\" opacity=\".5\"/>\n        \u003cpath class=\"steam s2\" d=\"M282 190c-8-12 8-18 0-30s8-18 0-30\" stroke-width=\"1.5\" opacity=\".5\"/>\n      \u003c/svg>\n    \u003c/div>\n\n    \u003cdiv class=\"hero-copy\">\n      \u003cp class=\"label\">台南・自家烘焙\u003c/p>\n      \u003cp class=\"hero-sub\">\u003cspan>每週三烘豆，\u003c/span>\u003cspan>豆子\u003cb>只賣兩週\u003c/b>\u003c/span>\u003c/p>\n      \u003cdiv class=\"actions\">\n        \u003ca class=\"btn btn-solid\" href=\"#beans\">看本週豆單\n          \u003csvg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\u003cpath d=\"M4 10h12M11 5l5 5-5 5\"/>\u003c/svg>\n        \u003c/a>\n        \u003ca class=\"btn btn-ghost\" href=\"#info\">怎麼來\u003c/a>\n      \u003c/div>\n    \u003c/div>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"features\" data-sec=\"features\" aria-label=\"三個特色\">\n  \u003col class=\"wrap\">\n    \u003cli>\n      \u003cspan class=\"f-no\">壹\u003c/span>\n      \u003ch3>自家淺焙\u003c/h3>\n      \u003csvg class=\"f-ico\" viewBox=\"0 0 96 64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\">\n        \u003cg transform=\"rotate(-24 22 32)\">\u003cellipse cx=\"22\" cy=\"32\" rx=\"12\" ry=\"17\" fill=\"#d9a877\"/>\u003cpath d=\"M22 16c-6 10 6 22 0 32\"/>\u003c/g>\n        \u003cg transform=\"rotate(-24 50 32)\">\u003cellipse cx=\"50\" cy=\"32\" rx=\"12\" ry=\"17\" fill=\"#c98a5a\"/>\u003cpath d=\"M50 16c-6 10 6 22 0 32\"/>\u003c/g>\n        \u003cg transform=\"rotate(-24 78 32)\" opacity=\".28\">\u003cellipse cx=\"78\" cy=\"32\" rx=\"12\" ry=\"17\" stroke-dasharray=\"3 4\"/>\u003cpath d=\"M78 16c-6 10 6 22 0 32\"/>\u003c/g>\n      \u003c/svg>\n    \u003c/li>\n    \u003cli>\n      \u003cspan class=\"f-no\">貳\u003c/span>\n      \u003ch3>只有八個座位\u003c/h3>\n      \u003csvg class=\"f-ico\" viewBox=\"0 0 96 64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\">\n        \u003cg id=\"stool\">\u003crect x=\"4\" y=\"10\" width=\"16\" height=\"5\" rx=\"2.5\" fill=\"#b4472a\" stroke=\"#b4472a\"/>\u003cpath d=\"M7 15l-2 13M17 15l2 13M6 23h12\"/>\u003c/g>\n        \u003cuse href=\"#stool\" x=\"24\"/>\u003cuse href=\"#stool\" x=\"48\"/>\u003cuse href=\"#stool\" x=\"72\"/>\n        \u003cuse href=\"#stool\" y=\"30\"/>\u003cuse href=\"#stool\" x=\"24\" y=\"30\"/>\u003cuse href=\"#stool\" x=\"48\" y=\"30\"/>\u003cuse href=\"#stool\" x=\"72\" y=\"30\"/>\n      \u003c/svg>\n    \u003c/li>\n    \u003cli>\n      \u003cspan class=\"f-no\">參\u003c/span>\n      \u003ch3>\u003cspan>可以帶\u003c/span>\u003cspan>自己的杯子\u003c/span>\u003c/h3>\n      \u003csvg class=\"f-ico\" viewBox=\"0 0 96 64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n        \u003cpath d=\"M8 22h26l-3 34H11z\" fill=\"#fbf6ec\"/>\u003cpath d=\"M6 22h30M10 15h22l2 7H8z\"/>\u003cpath d=\"M11 34h20\" stroke=\"#b4472a\"/>\n        \u003cpath d=\"M46 28h22v20a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8z\" fill=\"#d9a877\"/>\u003cpath d=\"M68 33c9 0 9 13 0 13\"/>\n        \u003cpath d=\"M80 12h10v40a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-4z\" fill=\"#fbf6ec\"/>\u003cpath d=\"M80 22h10\"/>\n      \u003c/svg>\n    \u003c/li>\n  \u003c/ol>\n\u003c/section>\n\n\u003csection class=\"beans\" id=\"beans\" data-sec=\"stats\">\n  \u003cdiv class=\"beans-grid wrap\">\n    \u003cdiv class=\"beans-head\">\n      \u003cp class=\"label\">This week\u003c/p>\n      \u003ch2>本週豆單\u003c/h2>\n      \u003cp class=\"beans-note\">\u003cspan>每週三烘豆，\u003c/span>\u003cspan>豆子只賣兩週。\u003c/span>\u003c/p>\n    \u003c/div>\n    \u003cul class=\"menu\">\n      \u003cli>\n        \u003cspan class=\"origin\">衣索比亞\u003c/span>\n        \u003cspan class=\"bean-name\">耶加雪菲\u003c/span>\n        \u003cspan class=\"price\">\u003csmall>NT$\u003c/small>180\u003c/span>\n      \u003c/li>\n      \u003cli>\n        \u003cspan class=\"origin\">哥倫比亞\u003c/span>\n        \u003cspan class=\"bean-name\">薇拉\u003c/span>\n        \u003cspan class=\"price\">\u003csmall>NT$\u003c/small>160\u003c/span>\n      \u003c/li>\n      \u003cli>\n        \u003cspan class=\"origin\">肯亞\u003c/span>\n        \u003cspan class=\"bean-name\">AA\u003c/span>\n        \u003cspan class=\"price\">\u003csmall>NT$\u003c/small>200\u003c/span>\n      \u003c/li>\n    \u003c/ul>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"quote\" data-sec=\"quote\">\n  \u003cdiv class=\"wrap\">\n    \u003cblockquote>\n      \u003cp>「\u003cspan>老闆會問你\u003c/span>\u003cspan>今天想喝\u003c/span>\u003cspan>\u003cem>酸一點\u003c/em>\u003c/span>\u003cspan>還是\u003cem>甜一點\u003c/em>。」\u003c/span>\u003c/p>\n      \u003cfooter>\n        \u003cspan class=\"stars\" aria-hidden=\"true\">\n          \u003csvg viewBox=\"0 0 20 20\" fill=\"currentColor\">\u003cpath d=\"M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z\"/>\u003c/svg>\n          \u003csvg viewBox=\"0 0 20 20\" fill=\"currentColor\">\u003cpath d=\"M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z\"/>\u003c/svg>\n          \u003csvg viewBox=\"0 0 20 20\" fill=\"currentColor\">\u003cpath d=\"M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z\"/>\u003c/svg>\n          \u003csvg viewBox=\"0 0 20 20\" fill=\"currentColor\">\u003cpath d=\"M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z\"/>\u003c/svg>\n          \u003csvg viewBox=\"0 0 20 20\" fill=\"currentColor\">\u003cpath d=\"M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L10 14.9l-5.2 2.8 1-5.9L1.5 7.7l5.9-.8z\"/>\u003c/svg>\n        \u003c/span>\n        \u003ccite style=\"font-style:normal\">— Google 評論\u003c/cite>\n      \u003c/footer>\n    \u003c/blockquote>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"info\" id=\"info\" data-sec=\"pricing\">\n  \u003cdiv class=\"wrap\">\n    \u003cp class=\"label\">怎麼來\u003c/p>\n    \u003ch2>營業資訊\u003c/h2>\n    \u003cdiv class=\"info-grid\">\n      \u003cdiv class=\"info-block\">\n        \u003ch3>營業時間\u003c/h3>\n        \u003cp class=\"info-big\">\u003cspan>週三到週日\u003c/span> \u003cspan>10:00–18:00\u003c/span>\u003c/p>\n        \u003cul class=\"week\" aria-hidden=\"true\">\n          \u003cli>一\u003c/li>\u003cli>二\u003c/li>\u003cli class=\"on roast\">三\u003c/li>\u003cli class=\"on\">四\u003c/li>\u003cli class=\"on\">五\u003c/li>\u003cli class=\"on\">六\u003c/li>\u003cli class=\"on\">日\u003c/li>\n        \u003c/ul>\n      \u003c/div>\n      \u003cdiv class=\"info-block\">\n        \u003ch3>地址\u003c/h3>\n        \u003caddress class=\"info-big\">\u003cspan>台南市中西區\u003c/span> \u003cspan>某某街 12 巷 3 號\u003c/span>\u003c/address>\n      \u003c/div>\n    \u003c/div>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"cta\" data-sec=\"cta\">\n  \u003cdiv class=\"wrap\">\n    \u003ch2>\u003cspan>路過就\u003c/span>\u003cspan>進來坐\u003c/span>\u003c/h2>\n    \u003ca class=\"btn\" href=\"https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8D%97%E5%B8%82%E4%B8%AD%E8%A5%BF%E5%8D%80%E6%9F%90%E6%9F%90%E8%A1%9712%E5%B7%B73%E8%99%9F\" target=\"_blank\" rel=\"noopener\">開啟地圖\n      \u003csvg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\u003cpath d=\"M10 18s6-5.2 6-10a6 6 0 0 0-12 0c0 4.800 6 10 6 10z\"/>\u003ccircle cx=\"10\" cy=\"8\" r=\"2\"/>\u003c/svg>\n    \u003c/a>\n  \u003c/div>\n  \u003c!-- 巷口街景 -->\n  \u003csvg class=\"alley\" viewBox=\"0 0 1200 200\" preserveAspectRatio=\"xMidYMax slice\" fill=\"#2b201a\" aria-hidden=\"true\">\n    \u003cpath d=\"M0 200V90h90V60h110v30h40V40h150v160z\"/>\n    \u003cpath d=\"M430 200V70l80-34 80 34v130z\"/>\n    \u003cpath d=\"M640 200V100h60V50h130v50h50v100z\"/>\n    \u003cpath d=\"M920 200V80h120V30h90v50h70v120z\"/>\n    \u003cg fill=\"#f2c9a8\">\n      \u003crect x=\"110\" y=\"80\" width=\"22\" height=\"28\"/>\u003crect x=\"150\" y=\"80\" width=\"22\" height=\"28\"/>\n      \u003crect x=\"270\" y=\"64\" width=\"26\" height=\"34\"/>\u003crect x=\"330\" y=\"64\" width=\"26\" height=\"34\"/>\n      \u003crect x=\"720\" y=\"72\" width=\"24\" height=\"30\"/>\u003crect x=\"780\" y=\"72\" width=\"24\" height=\"30\"/>\n      \u003crect x=\"1060\" y=\"52\" width=\"24\" height=\"30\"/>\u003crect x=\"950\" y=\"104\" width=\"24\" height=\"30\"/>\n    \u003c/g>\n    \u003c!-- 店面 -->\n    \u003crect x=\"462\" y=\"112\" width=\"96\" height=\"88\" fill=\"#fbf1e4\"/>\n    \u003crect x=\"474\" y=\"126\" width=\"34\" height=\"74\" fill=\"#2b201a\"/>\n    \u003crect x=\"518\" y=\"126\" width=\"30\" height=\"34\" fill=\"#e8936f\"/>\n    \u003cpath d=\"M452 112h116l-8-16H460z\" fill=\"#fbf1e4\"/>\n    \u003ccircle cx=\"590\" cy=\"150\" r=\"13\" fill=\"#fbf1e4\"/>\u003crect x=\"588\" y=\"163\" width=\"4\" height=\"37\" fill=\"#fbf1e4\"/>\n    \u003cpath d=\"M0 196h1200v4H0z\"/>\n  \u003c/svg>\n\u003c/section>\n\n\u003cfooter class=\"foot\">\n  \u003cdiv class=\"wrap\">\n    \u003cspan>巷口手沖\u003c/span>\n    \u003cspan>台南市中西區某某街 12 巷 3 號\u003c/span>\n  \u003c/div>\n\u003c/footer>\n\n\u003c/body>\n\u003c/html>\n","htmlB":"\u003c!DOCTYPE html>\n\u003chtml lang=\"zh-Hant-TW\">\n\u003chead>\n\u003cmeta charset=\"utf-8\">\n\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\u003ctitle>巷口手沖｜台南巷子裡的自家烘焙咖啡店\u003c/title>\n\u003cmeta name=\"description\" content=\"台南巷子裡的自家烘焙咖啡店。每週三烘豆，豆子只賣兩週。\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n\u003clink rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\n\u003clink href=\"https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500&display=swap\" rel=\"stylesheet\">\n\u003cstyle>\n  :root {\n    --paper: #f2eadc;\n    --paper-deep: #e8dcc8;\n    --ink: #2b201a;\n    --ink-soft: #6a5a4d;\n    --line: rgba(43, 32, 26, .22);\n    --brick: #b4472a;\n    --brew: #5a3320;\n    --serif: \"Noto Serif TC\", \"Songti TC\", \"PMingLiU\", serif;\n    --sans: \"Noto Sans TC\", \"PingFang TC\", \"Microsoft JhengHei\", sans-serif;\n    --pad: clamp(1.25rem, 5vw, 4rem);\n    --max: 72rem;\n  }\n  *, *::before, *::after { box-sizing: border-box; }\n  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }\n  body {\n    margin: 0;\n    /* 紙張顆粒：畫在底色上，不蓋住文字和深色區塊 */\n    background: var(--paper) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .2 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\");\n    color: var(--ink);\n    font-family: var(--sans);\n    font-size: 1rem;\n    line-height: 1.8;\n    -webkit-font-smoothing: antialiased;\n  }\n  a { color: inherit; }\n  h1, h2, h3, p, ol, ul, figure, blockquote, address { margin: 0; padding: 0; }\n  ol, ul { list-style: none; }\n  address { font-style: normal; }\n  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); }\n  .label {\n    font-size: .8125rem;\n    letter-spacing: .28em;\n    color: var(--ink-soft);\n    display: flex; align-items: center; gap: .9em;\n  }\n  .label::before { content: \"\"; flex: none; width: 2.2em; height: 1px; background: currentColor; }\n  .label-lead { font-size: .9375rem; letter-spacing: .14em; color: var(--ink); }\n\n  /* 按鈕 */\n  .btn {\n    display: inline-flex; align-items: center; justify-content: center; gap: .6em;\n    min-height: 3.25rem;\n    padding: 0 1.6rem;\n    font-family: var(--serif);\n    font-weight: 700;\n    font-size: 1.0625rem;\n    letter-spacing: .12em;\n    text-decoration: none;\n    border: 1.5px solid var(--ink);\n    border-radius: 999px;\n    transition: background .25s, color .25s, transform .25s;\n  }\n  .btn svg { width: 1.1em; height: 1.1em; transition: transform .25s; }\n  .btn-solid { background: var(--ink); color: var(--paper); }\n  .btn-solid:hover { background: var(--brick); border-color: var(--brick); }\n  .btn-ghost:hover { background: var(--ink); color: var(--paper); }\n  .btn:hover svg { transform: translate(3px, 0); }\n  .btn:active { transform: translateY(1px); }\n  .btn:focus-visible, a:focus-visible { outline: 2px solid var(--brick); outline-offset: 4px; }\n\n  /* 店招 */\n  .top {\n    display: flex; justify-content: space-between; align-items: center;\n    padding-top: 1.25rem; padding-bottom: 1.25rem;\n  }\n  .brand { display: flex; align-items: center; gap: .7rem; text-decoration: none; }\n  .seal {\n    width: 2.5rem; height: 2.5rem;\n    display: grid; place-items: center;\n    background: var(--brick); color: var(--paper);\n    font-family: var(--serif); font-weight: 900; font-size: .8125rem; line-height: 1.15;\n    border-radius: 6px;\n    text-align: center;\n  }\n  .brand-name { font-family: var(--serif); font-weight: 900; font-size: 1.125rem; letter-spacing: .18em; }\n  .top-note { font-size: .8125rem; letter-spacing: .12em; color: var(--ink-soft); text-align: right; font-variant-numeric: tabular-nums; }\n\n  /* hero */\n  .hero { position: relative; overflow: hidden; }\n  .hero-grid {\n    display: grid;\n    grid-template-columns: minmax(0, 1fr) auto;\n    grid-template-areas: \"art title\" \"copy copy\";\n    gap: 1.5rem 1rem;\n    align-items: end;\n    padding-top: 1rem;\n    padding-bottom: clamp(3rem, 8vw, 6rem);\n  }\n  .hero h1 {\n    grid-area: title;\n    writing-mode: vertical-rl;\n    font-family: var(--serif);\n    font-weight: 900;\n    font-size: clamp(3rem, min(13.5vw, 10.5vh), 6.75rem);\n    line-height: 1.22;\n    letter-spacing: .06em;\n    align-self: start;\n  }\n  .hero h1 span { display: block; }\n  .hero h1 .l2 { padding-top: 1.1em; }\n  .hero h1 em { font-style: normal; color: var(--brick); }\n  .hero-art { grid-area: art; align-self: end; position: relative; }\n  .hero-art svg { display: block; width: 100%; max-width: 30rem; height: auto; margin: 0 auto; }\n  .hero-copy { grid-area: copy; }\n  .hero-sub {\n    font-family: var(--serif);\n    font-weight: 500;\n    font-size: clamp(1.25rem, 2.6vw, 1.75rem);\n    line-height: 1.6;\n    margin: 1rem 0 1.75rem;\n  }\n  .hero-sub b { font-weight: 900; box-shadow: inset 0 -.5em 0 rgba(180, 71, 42, .22); }\n  .hero-sub span { display: inline-block; }\n  .actions { display: flex; flex-wrap: wrap; gap: .75rem; }\n\n  .stream { stroke-dasharray: 6 5; animation: pour 1.2s linear infinite; }\n  .drop { animation: drip 2.6s cubic-bezier(.6, 0, .9, .6) infinite; }\n  .drop.d2 { animation-delay: 1.3s; }\n  .level { animation: rise 14s ease-in-out infinite alternate; }\n  .steam { stroke-dasharray: 40; animation: steam 5s ease-in-out infinite; }\n  .steam.s2 { animation-delay: 1.6s; }\n  @keyframes pour { to { stroke-dashoffset: -22; } }\n  @keyframes drip {\n    0% { transform: translateY(0); opacity: 0; }\n    15% { opacity: 1; }\n    70% { transform: translateY(96px); opacity: 1; }\n    80%, 100% { transform: translateY(100px); opacity: 0; }\n  }\n  @keyframes rise { from { transform: translateY(34px); } to { transform: translateY(0); } }\n  @keyframes steam {\n    0% { stroke-dashoffset: 40; opacity: 0; }\n    40% { opacity: .7; }\n    100% { stroke-dashoffset: -40; opacity: 0; }\n  }\n\n  /* 特色 */\n  .features { border-top: 1px solid var(--line); }\n  .features ol { display: grid; }\n  .features li {\n    display: grid;\n    grid-template-columns: auto 1fr auto;\n    align-items: center;\n    gap: 1.25rem;\n    padding: 1.75rem 0;\n    border-bottom: 1px solid var(--line);\n  }\n  .f-no { font-family: var(--serif); font-size: .9375rem; color: var(--brick); letter-spacing: .1em; font-weight: 700; }\n  .features h3 { font-family: var(--serif); font-weight: 900; font-size: clamp(1.5rem, 3.4vw, 2.125rem); letter-spacing: .08em; line-height: 1.4; }\n  .features h3 span { display: inline-block; }\n  .f-ico { width: 4.5rem; height: 3rem; color: var(--ink); }\n\n  /* 豆單 */\n  .beans { padding: clamp(4rem, 10vw, 7.5rem) 0; }\n  .beans-grid { display: grid; gap: 2.5rem; }\n  .beans h2, .info h2 {\n    font-family: var(--serif); font-weight: 900;\n    font-size: clamp(2.25rem, 6vw, 3.75rem);\n    letter-spacing: .1em; line-height: 1.25;\n    margin-top: 1rem;\n  }\n  .beans-note { margin-top: 1.25rem; color: var(--ink-soft); font-size: .9375rem; }\n  .beans-note span { display: inline-block; }\n  .menu {\n    background: #fbf6ec;\n    border: 1px solid var(--line);\n    border-radius: 4px;\n    padding: clamp(1.25rem, 4vw, 2.5rem);\n    box-shadow: 0 1px 0 #fff inset, 0 24px 40px -28px rgba(43, 32, 26, .45);\n    position: relative;\n  }\n  .menu::before {\n    content: \"\"; position: absolute; top: -.6rem; left: 50%;\n    width: 5.5rem; height: 1.4rem; transform: translateX(-50%) rotate(-2deg);\n    background: rgba(180, 71, 42, .28);\n  }\n  .menu li {\n    display: grid;\n    grid-template-columns: 1fr auto;\n    align-items: baseline;\n    gap: .25rem 1rem;\n    padding: 1.4rem 0;\n    border-bottom: 1px dashed var(--line);\n  }\n  .menu li:first-child { padding-top: .5rem; }\n  .menu li:last-child { border-bottom: 0; padding-bottom: .5rem; }\n  .origin { grid-column: 1 / -1; font-size: .9375rem; font-weight: 500; letter-spacing: .24em; color: var(--ink-soft); }\n  .bean-name { font-family: var(--serif); font-weight: 900; font-size: clamp(1.5rem, 4.4vw, 2rem); letter-spacing: .08em; line-height: 1.3; }\n  .price { font-family: var(--serif); font-weight: 700; font-size: clamp(1.25rem, 3.6vw, 1.625rem); white-space: nowrap; font-variant-numeric: tabular-nums; }\n  .price small { font-family: var(--sans); font-weight: 500; font-size: .8125rem; letter-spacing: .1em; color: var(--ink-soft); margin-right: .35em; }\n\n  /* 見證 */\n  .quote { background: var(--ink); color: var(--paper); padding: clamp(4.5rem, 11vw, 8.5rem) 0; position: relative; overflow: hidden; }\n  .quote blockquote { position: relative; max-width: 54rem; }\n  .quote p {\n    font-family: var(--serif); font-weight: 700;\n    font-size: clamp(1.75rem, 5.2vw, 3.5rem);\n    line-height: 1.5; letter-spacing: .04em;\n    text-indent: -.5em;\n  }\n  .quote p span { display: inline-block; text-indent: 0; }\n  .quote em, .quote cite { font-style: normal; }\n  .quote em { color: #e8936f; }\n  .quote footer { margin-top: 2.25rem; display: flex; align-items: center; gap: 1rem; font-size: .9375rem; letter-spacing: .14em; color: rgba(242, 234, 220, .75); }\n\n  /* 營業資訊 */\n  .info { padding: clamp(4rem, 10vw, 7.5rem) 0; }\n  .info-grid { display: grid; gap: 2.5rem; margin-top: 2.5rem; }\n  .info-block { border-top: 1.5px solid var(--ink); padding-top: 1.25rem; }\n  .info-block h3 { font-size: .8125rem; font-weight: 500; letter-spacing: .3em; color: var(--ink-soft); }\n  .info-big { font-family: var(--serif); font-weight: 900; font-size: clamp(1.5rem, 4.2vw, 2.125rem); line-height: 1.5; letter-spacing: .04em; margin-top: .75rem; }\n  .info-big span { display: inline-block; }\n  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: .375rem; margin-top: 1.5rem; max-width: 24rem; }\n  .week li {\n    aspect-ratio: 1; display: grid; place-items: center;\n    font-family: var(--serif); font-weight: 700; font-size: 1rem;\n    border-radius: 50%;\n    border: 1px dashed var(--line); color: rgba(43, 32, 26, .4);\n  }\n  .week li.on { background: var(--ink); color: var(--paper); border: 0; }\n  .week li.roast { background: var(--brick); }\n  .week-key { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-top: 1rem; font-size: .875rem; color: var(--ink-soft); }\n  .week-key li { display: flex; align-items: center; gap: .5em; }\n  .week-key i { width: .75em; height: .75em; border-radius: 50%; }\n  .k-roast { background: var(--brick); }\n  .k-off { border: 1px dashed rgba(43, 32, 26, .55); }\n  .map-link {\n    display: inline-flex; align-items: center; gap: .5em;\n    min-height: 2.75rem; margin-top: 1rem;\n    font-family: var(--serif); font-weight: 700; font-size: 1.0625rem; letter-spacing: .12em;\n    color: var(--brick); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .35em;\n    transition: color .25s;\n  }\n  .map-link:hover { color: var(--ink); }\n  .map-link svg { width: 1.1em; height: 1.1em; }\n\n  /* 結尾 */\n  .cta { background: var(--brick); color: #fbf1e4; text-align: center; padding: clamp(4.5rem, 12vw, 9rem) 0 0; position: relative; overflow: hidden; }\n  .cta h2 { font-family: var(--serif); font-weight: 900; font-size: clamp(2.75rem, 10vw, 6.5rem); letter-spacing: .1em; line-height: 1.25; }\n  .cta h2 span { display: inline-block; }\n  .cta .btn { margin-top: 2.5rem; background: #fbf1e4; color: var(--ink); border-color: #fbf1e4; min-height: 3.75rem; padding: 0 2.25rem; font-size: 1.1875rem; }\n  .cta .btn:hover { background: var(--ink); color: #fbf1e4; border-color: var(--ink); }\n  .cta .btn:focus-visible { outline-color: #fbf1e4; }\n  .alley { display: block; width: 100%; height: auto; margin-top: clamp(3rem, 8vw, 5rem); }\n  .foot { background: var(--ink); color: rgba(242, 234, 220, .7); font-size: .8125rem; letter-spacing: .12em; }\n  .foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding-top: 1.5rem; padding-bottom: 1.5rem; }\n\n  @media (min-width: 48rem) {\n    .hero-grid {\n      grid-template-columns: minmax(0, .8fr) minmax(0, 1.1fr) auto;\n      grid-template-areas: \"copy art title\";\n      gap: 2rem;\n      min-height: calc(100vh - 5rem);\n      min-height: calc(100svh - 5rem);\n      align-items: end;\n    }\n    .hero-copy { padding-bottom: 1rem; }\n    .hero-sub { margin-top: 1.25rem; font-size: clamp(1.5rem, 2.6vw, 2.125rem); }\n    .features ol { grid-template-columns: repeat(3, 1fr); }\n    .features li {\n      grid-template-columns: 1fr; align-content: start; gap: 1rem;\n      padding: 2.5rem 2rem 2.75rem; border-bottom: 1px solid var(--line);\n    }\n    .features li + li { border-left: 1px solid var(--line); }\n    .features li:first-child { padding-left: 0; }\n    .f-ico { order: -1; width: 6rem; height: 4rem; margin-bottom: .5rem; }\n    .beans-grid { grid-template-columns: 1fr 1.35fr; gap: 4rem; align-items: start; }\n    .beans-head { position: sticky; top: 3rem; }\n    .info-grid { grid-template-columns: 1fr 1fr; gap: 4rem; }\n  }\n  @media (prefers-reduced-motion: reduce) {\n    html { scroll-behavior: auto; }\n    .stream, .drop, .level, .steam { animation: none; }\n    .drop { opacity: 1; }\n  }\n\u003c/style>\n\u003c/head>\n\u003cbody>\n\n\u003csection class=\"hero\" data-sec=\"hero\">\n  \u003cheader class=\"top wrap\">\n    \u003ca class=\"brand\" href=\"#\" aria-label=\"巷口手沖\">\n      \u003cspan class=\"seal\" aria-hidden=\"true\">巷口\u003cbr>手沖\u003c/span>\n      \u003cspan class=\"brand-name\">巷口手沖\u003c/span>\n    \u003c/a>\n    \u003cp class=\"top-note\">週三到週日\u003cbr>10:00–18:00\u003c/p>\n  \u003c/header>\n\n  \u003cdiv class=\"hero-grid wrap\">\n    \u003ch1>\u003cspan>一杯\u003cem>慢慢\u003c/em>沖\u003c/span>\u003cspan class=\"l2\">的咖啡\u003c/span>\u003c/h1>\n\n    \u003cdiv class=\"hero-art\" aria-hidden=\"true\">\n      \u003csvg viewBox=\"0 0 320 430\" fill=\"none\" stroke=\"#2b201a\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n        \u003cdefs>\n          \u003cclipPath id=\"pot\">\u003cpath d=\"M106 236h108l12 142c1 12-6 20-18 20h-96c-12 0-19-8-18-20z\"/>\u003c/clipPath>\n        \u003c/defs>\n        \u003ccircle cx=\"160\" cy=\"250\" r=\"150\" fill=\"#e8dcc8\" stroke=\"none\"/>\n        \u003ccircle cx=\"160\" cy=\"250\" r=\"150\" stroke=\"#b4472a\" stroke-width=\"1\" stroke-dasharray=\"2 7\" opacity=\".6\"/>\n        \u003c!-- 水柱 -->\n        \u003cpath class=\"stream\" d=\"M160 0v112\" stroke=\"#b4472a\" stroke-width=\"2\"/>\n        \u003c!-- 濾杯 -->\n        \u003cpath d=\"M84 108h152l-40 92h-72z\" fill=\"#fbf6ec\"/>\n        \u003cpath d=\"M98 122h124l-30 70h-64z\" fill=\"#5a3320\" stroke=\"none\" opacity=\".9\"/>\n        \u003cpath d=\"M112 122l22 70M160 122v70M208 122l-22 70\" stroke=\"#fbf6ec\" stroke-width=\"1.2\" opacity=\".35\"/>\n        \u003cellipse cx=\"160\" cy=\"124\" rx=\"20\" ry=\"4\" fill=\"#c98a5a\" stroke=\"none\" opacity=\".8\"/>\n        \u003cpath d=\"M236 122c26 0 28 40-12 44\"/>\n        \u003crect x=\"104\" y=\"200\" width=\"112\" height=\"12\" rx=\"6\" fill=\"#fbf6ec\"/>\n        \u003cpath d=\"M150 212v8h20v-8\" fill=\"#fbf6ec\"/>\n        \u003c!-- 滴 -->\n        \u003cpath class=\"drop\" d=\"M160 226c4 6 5 8 5 11a5 5 0 0 1-10 0c0-3 1-5 5-11z\" fill=\"#5a3320\" stroke=\"none\"/>\n        \u003cpath class=\"drop d2\" d=\"M160 226c4 6 5 8 5 11a5 5 0 0 1-10 0c0-3 1-5 5-11z\" fill=\"#5a3320\" stroke=\"none\"/>\n        \u003c!-- 下壺 -->\n        \u003cg clip-path=\"url(#pot)\">\n          \u003cg class=\"level\">\n            \u003cpath d=\"M80 322q20-6 40 0t40 0 40 0 40 0v90H80z\" fill=\"#5a3320\" stroke=\"none\"/>\n          \u003c/g>\n        \u003c/g>\n        \u003cpath d=\"M106 236h108l12 142c1 12-6 20-18 20h-96c-12 0-19-8-18-20z\"/>\n        \u003cpath d=\"M118 262l-6 96\" stroke=\"#fbf6ec\" stroke-width=\"3\" opacity=\".7\"/>\n        \u003cpath d=\"M222 268c34 2 36 62 6 70\"/>\n        \u003cpath d=\"M60 398h200\"/>\n        \u003c!-- 熱氣 -->\n        \u003cpath class=\"steam\" d=\"M40 150c-8-12 8-18 0-30s8-18 0-30\" stroke-width=\"1.5\" opacity=\".5\"/>\n        \u003cpath class=\"steam s2\" d=\"M282 190c-8-12 8-18 0-30s8-18 0-30\" stroke-width=\"1.5\" opacity=\".5\"/>\n      \u003c/svg>\n    \u003c/div>\n\n    \u003cdiv class=\"hero-copy\">\n      \u003cp class=\"label label-lead\">台南巷子裡的自家烘焙咖啡店\u003c/p>\n      \u003cp class=\"hero-sub\">\u003cspan>每週三烘豆，\u003c/span>\u003cspan>豆子\u003cb>只賣兩週\u003c/b>\u003c/span>\u003c/p>\n      \u003cdiv class=\"actions\">\n        \u003ca class=\"btn btn-solid\" href=\"#beans\">看本週豆單\n          \u003csvg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\u003cpath d=\"M4 10h12M11 5l5 5-5 5\"/>\u003c/svg>\n        \u003c/a>\n        \u003ca class=\"btn btn-ghost\" href=\"#info\">怎麼來\u003c/a>\n      \u003c/div>\n    \u003c/div>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"features\" data-sec=\"features\" aria-label=\"三個特色\">\n  \u003col class=\"wrap\">\n    \u003cli>\n      \u003cspan class=\"f-no\">壹\u003c/span>\n      \u003ch3>自家淺焙\u003c/h3>\n      \u003csvg class=\"f-ico\" viewBox=\"0 0 96 64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\">\n        \u003cg transform=\"rotate(-24 22 32)\">\u003cellipse cx=\"22\" cy=\"32\" rx=\"12\" ry=\"17\" fill=\"#d9a877\"/>\u003cpath d=\"M22 16c-6 10 6 22 0 32\"/>\u003c/g>\n        \u003cg transform=\"rotate(-24 50 32)\">\u003cellipse cx=\"50\" cy=\"32\" rx=\"12\" ry=\"17\" fill=\"#c98a5a\"/>\u003cpath d=\"M50 16c-6 10 6 22 0 32\"/>\u003c/g>\n        \u003cg transform=\"rotate(-24 78 32)\" opacity=\".28\">\u003cellipse cx=\"78\" cy=\"32\" rx=\"12\" ry=\"17\" stroke-dasharray=\"3 4\"/>\u003cpath d=\"M78 16c-6 10 6 22 0 32\"/>\u003c/g>\n      \u003c/svg>\n    \u003c/li>\n    \u003cli>\n      \u003cspan class=\"f-no\">貳\u003c/span>\n      \u003ch3>只有八個座位\u003c/h3>\n      \u003csvg class=\"f-ico\" viewBox=\"0 0 96 64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\">\n        \u003cg id=\"stool\">\u003crect x=\"4\" y=\"10\" width=\"16\" height=\"5\" rx=\"2.5\" fill=\"#b4472a\" stroke=\"#b4472a\"/>\u003cpath d=\"M7 15l-2 13M17 15l2 13M6 23h12\"/>\u003c/g>\n        \u003cuse href=\"#stool\" x=\"24\"/>\u003cuse href=\"#stool\" x=\"48\"/>\u003cuse href=\"#stool\" x=\"72\"/>\n        \u003cuse href=\"#stool\" y=\"30\"/>\u003cuse href=\"#stool\" x=\"24\" y=\"30\"/>\u003cuse href=\"#stool\" x=\"48\" y=\"30\"/>\u003cuse href=\"#stool\" x=\"72\" y=\"30\"/>\n      \u003c/svg>\n    \u003c/li>\n    \u003cli>\n      \u003cspan class=\"f-no\">參\u003c/span>\n      \u003ch3>\u003cspan>可以帶\u003c/span>\u003cspan>自己的杯子\u003c/span>\u003c/h3>\n      \u003csvg class=\"f-ico\" viewBox=\"0 0 96 64\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n        \u003cpath d=\"M8 22h26l-3 34H11z\" fill=\"#fbf6ec\"/>\u003cpath d=\"M6 22h30M10 15h22l2 7H8z\"/>\u003cpath d=\"M11 34h20\" stroke=\"#b4472a\"/>\n        \u003cpath d=\"M46 28h22v20a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8z\" fill=\"#d9a877\"/>\u003cpath d=\"M68 33c9 0 9 13 0 13\"/>\n        \u003cpath d=\"M80 12h10v40a4 4 0 0 1-4 4h-2a4 4 0 0 1-4-4z\" fill=\"#fbf6ec\"/>\u003cpath d=\"M80 22h10\"/>\n      \u003c/svg>\n    \u003c/li>\n  \u003c/ol>\n\u003c/section>\n\n\u003csection class=\"beans\" id=\"beans\" data-sec=\"stats\">\n  \u003cdiv class=\"beans-grid wrap\">\n    \u003cdiv class=\"beans-head\">\n      \u003cp class=\"label\">共三款\u003c/p>\n      \u003ch2>本週豆單\u003c/h2>\n      \u003cp class=\"beans-note\">\u003cspan>每週三烘豆，\u003c/span>\u003cspan>豆子只賣兩週。\u003c/span>\u003c/p>\n    \u003c/div>\n    \u003cul class=\"menu\">\n      \u003cli>\n        \u003cspan class=\"origin\">衣索比亞\u003c/span>\n        \u003cspan class=\"bean-name\">耶加雪菲\u003c/span>\n        \u003cspan class=\"price\">\u003csmall>NT$\u003c/small>180\u003c/span>\n      \u003c/li>\n      \u003cli>\n        \u003cspan class=\"origin\">哥倫比亞\u003c/span>\n        \u003cspan class=\"bean-name\">薇拉\u003c/span>\n        \u003cspan class=\"price\">\u003csmall>NT$\u003c/small>160\u003c/span>\n      \u003c/li>\n      \u003cli>\n        \u003cspan class=\"origin\">肯亞\u003c/span>\n        \u003cspan class=\"bean-name\">AA\u003c/span>\n        \u003cspan class=\"price\">\u003csmall>NT$\u003c/small>200\u003c/span>\n      \u003c/li>\n    \u003c/ul>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"quote\" data-sec=\"quote\">\n  \u003cdiv class=\"wrap\">\n    \u003cblockquote>\n      \u003cp>「\u003cspan>老闆會問你\u003c/span>\u003cspan>今天想喝\u003c/span>\u003cspan>\u003cem>酸一點\u003c/em>\u003c/span>\u003cspan>還是\u003cem>甜一點\u003c/em>。」\u003c/span>\u003c/p>\n      \u003cfooter>\n        \u003ccite>— Google 評論\u003c/cite>\n      \u003c/footer>\n    \u003c/blockquote>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"info\" id=\"info\" data-sec=\"pricing\">\n  \u003cdiv class=\"wrap\">\n    \u003cp class=\"label\">怎麼來\u003c/p>\n    \u003ch2>營業資訊\u003c/h2>\n    \u003cdiv class=\"info-grid\">\n      \u003cdiv class=\"info-block\">\n        \u003ch3>營業時間\u003c/h3>\n        \u003cp class=\"info-big\">\u003cspan>週三到週日\u003c/span> \u003cspan>10:00–18:00\u003c/span>\u003c/p>\n        \u003cul class=\"week\" aria-hidden=\"true\">\n          \u003cli>一\u003c/li>\u003cli>二\u003c/li>\u003cli class=\"on roast\">三\u003c/li>\u003cli class=\"on\">四\u003c/li>\u003cli class=\"on\">五\u003c/li>\u003cli class=\"on\">六\u003c/li>\u003cli class=\"on\">日\u003c/li>\n        \u003c/ul>\n        \u003cul class=\"week-key\">\n          \u003cli>\u003ci class=\"k-roast\">\u003c/i>週三烘豆\u003c/li>\n          \u003cli>\u003ci class=\"k-off\">\u003c/i>週一、週二公休\u003c/li>\n        \u003c/ul>\n      \u003c/div>\n      \u003cdiv class=\"info-block\">\n        \u003ch3>地址\u003c/h3>\n        \u003caddress class=\"info-big\">\u003cspan>台南市中西區\u003c/span> \u003cspan>某某街 12 巷 3 號\u003c/span>\u003c/address>\n        \u003ca class=\"map-link\" href=\"https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8D%97%E5%B8%82%E4%B8%AD%E8%A5%BF%E5%8D%80%E6%9F%90%E6%9F%90%E8%A1%9712%E5%B7%B73%E8%99%9F\" target=\"_blank\" rel=\"noopener\" aria-label=\"開啟地圖（另開分頁到 Google 地圖）\">開啟地圖\u003csvg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\u003cpath d=\"M10 18s6-5.2 6-10a6 6 0 0 0-12 0c0 4.8 6 10 6 10z\"/>\u003ccircle cx=\"10\" cy=\"8\" r=\"2\"/>\u003c/svg>\u003c/a>\n      \u003c/div>\n    \u003c/div>\n  \u003c/div>\n\u003c/section>\n\n\u003csection class=\"cta\" data-sec=\"cta\">\n  \u003cdiv class=\"wrap\">\n    \u003ch2>\u003cspan>路過就\u003c/span>\u003cspan>進來坐\u003c/span>\u003c/h2>\n    \u003ca class=\"btn\" href=\"https://www.google.com/maps/search/?api=1&query=%E5%8F%B0%E5%8D%97%E5%B8%82%E4%B8%AD%E8%A5%BF%E5%8D%80%E6%9F%90%E6%9F%90%E8%A1%9712%E5%B7%B73%E8%99%9F\" target=\"_blank\" rel=\"noopener\" aria-label=\"開啟地圖（另開分頁到 Google 地圖）\">開啟地圖\n      \u003csvg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\u003cpath d=\"M10 18s6-5.2 6-10a6 6 0 0 0-12 0c0 4.800 6 10 6 10z\"/>\u003ccircle cx=\"10\" cy=\"8\" r=\"2\"/>\u003c/svg>\n    \u003c/a>\n  \u003c/div>\n  \u003c!-- 巷口街景 -->\n  \u003csvg class=\"alley\" viewBox=\"0 0 1200 200\" preserveAspectRatio=\"xMidYMax slice\" fill=\"#2b201a\" aria-hidden=\"true\">\n    \u003cpath d=\"M0 200V90h90V60h110v30h40V40h150v160z\"/>\n    \u003cpath d=\"M430 200V70l80-34 80 34v130z\"/>\n    \u003cpath d=\"M640 200V100h60V50h130v50h50v100z\"/>\n    \u003cpath d=\"M920 200V80h120V30h90v50h70v120z\"/>\n    \u003cg fill=\"#f2c9a8\">\n      \u003crect x=\"110\" y=\"80\" width=\"22\" height=\"28\"/>\u003crect x=\"150\" y=\"80\" width=\"22\" height=\"28\"/>\n      \u003crect x=\"270\" y=\"64\" width=\"26\" height=\"34\"/>\u003crect x=\"330\" y=\"64\" width=\"26\" height=\"34\"/>\n      \u003crect x=\"720\" y=\"72\" width=\"24\" height=\"30\"/>\u003crect x=\"780\" y=\"72\" width=\"24\" height=\"30\"/>\n      \u003crect x=\"1060\" y=\"52\" width=\"24\" height=\"30\"/>\u003crect x=\"950\" y=\"104\" width=\"24\" height=\"30\"/>\n    \u003c/g>\n    \u003c!-- 店面 -->\n    \u003crect x=\"462\" y=\"112\" width=\"96\" height=\"88\" fill=\"#fbf1e4\"/>\n    \u003crect x=\"474\" y=\"126\" width=\"34\" height=\"74\" fill=\"#2b201a\"/>\n    \u003crect x=\"518\" y=\"126\" width=\"30\" height=\"34\" fill=\"#e8936f\"/>\n    \u003cpath d=\"M452 112h116l-8-16H460z\" fill=\"#fbf1e4\"/>\n    \u003ccircle cx=\"590\" cy=\"150\" r=\"13\" fill=\"#fbf1e4\"/>\u003crect x=\"588\" y=\"163\" width=\"4\" height=\"37\" fill=\"#fbf1e4\"/>\n    \u003cpath d=\"M0 196h1200v4H0z\"/>\n  \u003c/svg>\n\u003c/section>\n\n\u003cfooter class=\"foot\">\n  \u003cdiv class=\"wrap\">\n    \u003cspan>巷口手沖\u003c/span>\n    \u003cspan>台南市中西區某某街 12 巷 3 號\u003c/span>\n  \u003c/div>\n\u003c/footer>\n\n\u003c/body>\n\u003c/html>\n"};
+
+const $ = (id) => document.getElementById(id);
+const KEY = `taste-lab:${DATA.date}:${DATA.tool}`;
+/** @type {{a:number, b:number, note:string}} */
+const state = Object.assign({ a: 0, b: 0, note: '' }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+
+/** 把目前評分存進 localStorage。 */
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+/** @type {'a'|'b'} */
+let current = 'a';
+
+/**
+ * 去掉空白，比對文案用。
+ * @param {string} t
+ * @returns {string}
+ */
+const norm = (t) => t.replace(/\s+/g, '');
+
+/**
+ * 在某一版裡找出各區塊的元素。先找 data-sec，找不到就用題目的固定文案去找，
+ * 再往上爬到佔滿整列的那一層。
+ * @param {'a'|'b'} v
+ * @returns {{id:string, name:string, el:Element}[]}
+ */
+function sections(v) {
+  const doc = $('f-' + v).contentDocument;
+  if (!doc || !doc.body) return [];
+  const out = [];
+  for (const a of DATA.anchors) {
+    let el = doc.querySelector(`[data-sec="${a.id}"]`);
+    if (!el && a.text) {
+      const needle = norm(a.text);
+      let best = null;
+      for (const e of doc.body.querySelectorAll('*')) {
+        if (e.tagName === 'SCRIPT' || e.tagName === 'STYLE' || e.closest('nav')) continue;
+        if (norm(e.textContent).includes(needle)) best = e;
+      }
+      el = best;
+      while (el && el.parentElement && el.parentElement !== doc.body && el.parentElement.tagName !== 'MAIN'
+        && !['SECTION', 'HEADER', 'FOOTER'].includes(el.tagName)) el = el.parentElement;
+    }
+    if (el && !out.some((o) => o.el === el)) out.push({ id: a.id, name: a.name, el });
+  }
+  return out;
+}
+
+/**
+ * 元素頂端在整頁裡的位置。
+ * @param {'a'|'b'} v
+ * @param {Element} el
+ * @returns {number}
+ */
+function topOf(v, el) {
+  return el.getBoundingClientRect().top + $('f-' + v).contentWindow.scrollY;
+}
+
+/**
+ * 目前這一版捲到哪個區塊、在區塊裡的幾成。
+ * @param {'a'|'b'} v
+ * @returns {{id:string, frac:number}|null}
+ */
+function whereAmI(v) {
+  const win = $('f-' + v).contentWindow;
+  const secs = sections(v);
+  if (!secs.length) return null;
+  const y = win.scrollY + 1;
+  let hit = secs[0];
+  for (const s of secs) if (topOf(v, s.el) <= y) hit = s;
+  const top = topOf(v, hit.el), h = Math.max(1, hit.el.getBoundingClientRect().height);
+  return { id: hit.id, frac: Math.max(0, Math.min(1, (win.scrollY - top) / h)) };
+}
+
+/**
+ * 把某一版捲到指定區塊的指定位置。
+ * @param {'a'|'b'} v
+ * @param {string} id
+ * @param {number} frac 0～1
+ */
+function goTo(v, id, frac) {
+  const s = sections(v).find((x) => x.id === id);
+  if (!s) return;
+  const y = topOf(v, s.el) + frac * s.el.getBoundingClientRect().height;
+  $('f-' + v).contentWindow.scrollTo({ top: y, behavior: 'instant' });
+}
+
+/** 把目前所在區塊標在面板的區塊按鈕上。 */
+function paintSecs() {
+  const pos = whereAmI(current);
+  document.querySelectorAll('#secs button').forEach((b) => b.setAttribute('aria-current', String(!!pos && b.dataset.id === pos.id)));
+}
+
+/**
+ * 切換顯示哪一版，並停在同一個區塊的同樣位置。
+ * @param {'a'|'b'} v
+ */
+function show(v) {
+  if (v !== current) {
+    const pos = whereAmI(current);
+    if (pos) goTo(v, pos.id, pos.frac);
+  }
+  current = v;
+  paintSecs();
+  $('f-a').classList.toggle('on', v === 'a');
+  $('f-b').classList.toggle('on', v === 'b');
+  $('btn-a').setAttribute('aria-pressed', String(v === 'a'));
+  $('btn-b').setAttribute('aria-pressed', String(v === 'b'));
+}
+
+/**
+ * 切換桌機或手機寬度。
+ * @param {boolean} mobile
+ */
+function setMobile(mobile) {
+  const pos = whereAmI(current);
+  document.body.classList.toggle('mobile', mobile);
+  if (pos) requestAnimationFrame(() => { goTo(current, pos.id, pos.frac); paintSecs(); });
+  $('btn-desk').setAttribute('aria-pressed', String(!mobile));
+  $('btn-mob').setAttribute('aria-pressed', String(mobile));
+}
+
+/**
+ * 把字串陣列填進清單。
+ * @param {string} id
+ * @param {string[]} items
+ */
+function fill(id, items) {
+  const ul = $(id);
+  for (const t of items) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }
+}
+
+/** 重畫兩排評分按鈕的選取狀態。 */
+function paintStars() {
+  document.querySelectorAll('.stars').forEach((row) => {
+    row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.n) === state[row.dataset.k])));
+  });
+}
+
+/**
+ * 組出要貼回回報的那一行。
+ * @returns {string}
+ */
+function resultLine() {
+  const a = state.a || '未評', b = state.b || '未評';
+  return `-> 主人評分 ${DATA.date} ${DATA.tool}：原本 ${a}、新版 ${b}` + (state.note.trim() ? `。${state.note.trim()}` : '');
+}
+
+document.title = `比較：${DATA.tool} ${DATA.date}`;
+$('t-tool').textContent = DATA.tool;
+$('t-sub').textContent = `${DATA.date}・題目 ${DATA.topic}`;
+$('f-a').srcdoc = DATA.htmlA;
+$('f-b').srcdoc = DATA.htmlB;
+for (const a of DATA.anchors) {
+  const b = document.createElement('button');
+  b.textContent = a.name; b.dataset.id = a.id;
+  b.addEventListener('click', () => { goTo(current, a.id, 0); paintSecs(); });
+  $('secs').appendChild(b);
+}
+for (const v of ['a', 'b']) {
+  $('f-' + v).addEventListener('load', () => {
+    const win = $('f-' + v).contentWindow;
+    win.addEventListener('scroll', () => { if (v === current) paintSecs(); }, { passive: true });
+    win.document.addEventListener('keydown', onKey);
+    paintSecs();
+  });
+}
+fill('l-points', DATA.points);
+fill('l-changes', DATA.changes);
+const diff = DATA.scoreB - DATA.scoreA;
+$('verdict').innerHTML = '';
+$('verdict').append(
+  Object.assign(document.createElement('b'), { textContent: DATA.verdict }),
+  document.createTextNode(`　盲評：原本 ${DATA.scoreA}、新版 ${DATA.scoreB}（差 ${diff > 0 ? '+' : ''}${diff}，雜訊 ${DATA.noise}）`),
+);
+
+document.querySelectorAll('.stars').forEach((row) => {
+  for (let n = 1; n <= 5; n++) {
+    const b = document.createElement('button');
+    b.textContent = String(n); b.dataset.n = String(n);
+    b.addEventListener('click', () => { state[row.dataset.k] = state[row.dataset.k] === n ? 0 : n; save(); paintStars(); });
+    row.appendChild(b);
+  }
+});
+paintStars();
+$('note').value = state.note;
+$('note').addEventListener('input', (e) => { state.note = e.target.value; save(); });
+
+$('btn-a').addEventListener('click', () => show('a'));
+$('btn-b').addEventListener('click', () => show('b'));
+$('btn-desk').addEventListener('click', () => setMobile(false));
+$('btn-mob').addEventListener('click', () => setMobile(true));
+$('btn-min').addEventListener('click', () => {
+  const min = $('panel').classList.toggle('min');
+  $('btn-min').textContent = min ? '重點與評分' : '收合';
+});
+/**
+ * 鍵盤 1、2 切換版本；在輸入框裡打字時不攔。
+ * @param {KeyboardEvent} e
+ */
+function onKey(e) {
+  const t = /** @type {Element} */ (e.target);
+  if (t && t.closest && t.closest('input, textarea, [contenteditable]')) return;
+  if (e.key === '1') show('a');
+  if (e.key === '2') show('b');
+}
+document.addEventListener('keydown', onKey);
+$('btn-copy').addEventListener('click', async () => {
+  const text = resultLine();
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copy-hint').textContent = '已複製，貼到回報的「主人補充」';
+  } catch {
+    const out = $('out'); out.hidden = false; out.value = text; out.select();
+    $('copy-hint').textContent = '複製不了，請手動複製下面這行';
+  }
+});
+show('a');
+</script>
+<a href="../../" style="position:fixed;right:14px;bottom:14px;z-index:11;padding:6px 12px;border-radius:8px;background:#16181c;color:#e8eaed;border:1px solid #3a3d44;font:13px -apple-system,sans-serif;text-decoration:none">← 總覽</a></body>
+</html>
